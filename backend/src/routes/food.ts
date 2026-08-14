@@ -59,16 +59,20 @@ router.get('/search', async (req, res) => {
     res.status(400).json({ error: 'Query parameter q is required' })
     return
   }
-  try {
-    const [usdaFoods, brandedFoods] = await Promise.all([
-      searchUSDA(query),
-      searchOpenFoodFacts(query),
-    ])
+  const [usdaResult, brandedResult] = await Promise.allSettled([
+    searchUSDA(query),
+    searchOpenFoodFacts(query),
+  ])
 
-    res.json({ foods: [...usdaFoods, ...brandedFoods] })
-  } catch {
+  const usdaFoods = usdaResult.status === 'fulfilled' ? usdaResult.value : []
+  const brandedFoods = brandedResult.status === 'fulfilled' ? brandedResult.value : []
+
+  if (usdaResult.status === 'rejected' && brandedResult.status === 'rejected') {
     res.status(500).json({ error: 'Failed to fetch food data' })
+    return
   }
+
+  res.json({ foods: [...usdaFoods, ...brandedFoods] })
 })
 
 export default router

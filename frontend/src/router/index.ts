@@ -1,21 +1,30 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { getToken } from '@clerk/vue'
 import AuthView from '../views/AuthView.vue'
-import DashboardView from '../views/DashboardView.vue'
+import SignUpView from '../views/SignUpView.vue'
+import HomeView from '../views/HomeView.vue'
+import TrackView from '../views/TrackView.vue'
+import MealPlansView from '../views/MealPlansView.vue'
 import GoalsView from '../views/GoalsView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/auth', component: AuthView },
-    { path: '/', component: DashboardView, meta: { requiresAuth: true } },
+    { path: '/sign-up', component: SignUpView },
+    { path: '/', component: HomeView, meta: { requiresAuth: true } },
+    { path: '/track', component: TrackView, meta: { requiresAuth: true } },
+    { path: '/meal-plans', component: MealPlansView, meta: { requiresAuth: true } },
     { path: '/goals', component: GoalsView, meta: { requiresAuth: true } },
   ],
 })
 
-router.beforeEach((to) => {
-  const token = localStorage.getItem('token')
-  if (to.meta.requiresAuth && !token) return '/auth'
-  if (to.path === '/auth' && token) return '/'
+const publicPaths = ['/auth', '/sign-up']
+
+router.beforeEach(async (to) => {
+  const isSignedIn = !!(await getToken())
+  if (to.meta.requiresAuth && !isSignedIn) return '/auth'
+  if (publicPaths.includes(to.path) && isSignedIn) return '/'
 })
 
 export default router

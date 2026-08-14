@@ -1,12 +1,13 @@
 import { Router, Response } from 'express'
+import { requireAuth, getAuth } from '@clerk/express'
 import db from '../database'
-import { authenticate, AuthRequest } from '../middleware/auth'
 
 const router = Router()
 
-router.use(authenticate)
+router.use(requireAuth())
 
-router.get('/summary', (req: AuthRequest, res: Response) => {
+router.get('/summary', (req, res: Response) => {
+  const { userId } = getAuth(req)
   const date = (req.query.date as string) ?? new Date().toISOString().slice(0, 10)
   const summary = db
     .prepare(
@@ -18,11 +19,12 @@ router.get('/summary', (req: AuthRequest, res: Response) => {
       FROM food_logs
       WHERE user_id = ? AND date(logged_at) = ?`,
     )
-    .get(req.userId, date)
+    .get(userId, date)
   res.json(summary)
 })
 
-router.get('/', (req: AuthRequest, res: Response) => {
+router.get('/', (req, res: Response) => {
+  const { userId } = getAuth(req)
   const date = (req.query.date as string) ?? new Date().toISOString().slice(0, 10)
   const logs = db
     .prepare(
@@ -31,11 +33,12 @@ router.get('/', (req: AuthRequest, res: Response) => {
       WHERE user_id = ? AND date(logged_at) = ?
       ORDER BY logged_at ASC`,
     )
-    .all(req.userId, date)
+    .all(userId, date)
   res.json({ logs })
 })
 
-router.post('/', (req: AuthRequest, res: Response) => {
+router.post('/', (req, res: Response) => {
+  const { userId } = getAuth(req)
   const { food_name, calories, protein, carbs, fat, quantity = 1, unit = 'serving' } = req.body
   if (!food_name) {
     res.status(400).json({ error: 'food_name is required' })
@@ -46,14 +49,15 @@ router.post('/', (req: AuthRequest, res: Response) => {
       `INSERT INTO food_logs (user_id, food_name, calories, protein, carbs, fat, quantity, unit)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(req.userId, food_name, calories ?? null, protein ?? null, carbs ?? null, fat ?? null, quantity, unit)
+    .run(userId, food_name, calories ?? null, protein ?? null, carbs ?? null, fat ?? null, quantity, unit)
   res.status(201).json({ id: result.lastInsertRowid })
 })
 
-router.delete('/:id', (req: AuthRequest, res: Response) => {
+router.delete('/:id', (req, res: Response) => {
+  const { userId } = getAuth(req)
   const result = db
     .prepare('DELETE FROM food_logs WHERE id = ? AND user_id = ?')
-    .run(req.params.id, req.userId)
+    .run(req.params.id, userId)
   if (result.changes === 0) {
     res.status(404).json({ error: 'Log not found' })
     return

@@ -1,19 +1,21 @@
 import { Router, Response } from 'express'
+import { requireAuth, getAuth } from '@clerk/express'
 import db from '../database'
-import { authenticate, AuthRequest } from '../middleware/auth'
 
 const router = Router()
 
-router.use(authenticate)
+router.use(requireAuth())
 
-router.get('/', (req: AuthRequest, res: Response) => {
+router.get('/', (req, res: Response) => {
+  const { userId } = getAuth(req)
   const goals = db
     .prepare('SELECT calories, protein, carbs, fat FROM goals WHERE user_id = ?')
-    .get(req.userId) as { calories: number; protein: number; carbs: number; fat: number } | undefined
+    .get(userId) as { calories: number; protein: number; carbs: number; fat: number } | undefined
   res.json(goals ?? { calories: null, protein: null, carbs: null, fat: null })
 })
 
-router.put('/', (req: AuthRequest, res: Response) => {
+router.put('/', (req, res: Response) => {
+  const { userId } = getAuth(req)
   const { calories, protein, carbs, fat } = req.body
   db.prepare(`
     INSERT INTO goals (user_id, calories, protein, carbs, fat)
@@ -23,7 +25,7 @@ router.put('/', (req: AuthRequest, res: Response) => {
       protein = excluded.protein,
       carbs = excluded.carbs,
       fat = excluded.fat
-  `).run(req.userId, calories ?? null, protein ?? null, carbs ?? null, fat ?? null)
+  `).run(userId, calories ?? null, protein ?? null, carbs ?? null, fat ?? null)
   res.json({ success: true })
 })
 
