@@ -1,56 +1,80 @@
 import { Router } from 'express'
+import { matchCommonFoods } from '../data/commonFoods'
 
 const router = Router()
 
-async function searchUSDA(query: string) {
-  const key = process.env.USDA_API_KEY ?? 'DEMO_KEY'
+const USER_AGENT = 'MacroMate/1.0 (student project, IU DLBCSPJWD01)'
+
+async function fetchJson(url: string, timeoutMs: number): Promise<any | null> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const res = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': USER_AGENT } })
+    if (!res.ok) return null
+    return await res.json().catch(() => null)
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+interface SearchHit {
+  code: string
+  product_name: string
+  brands?: string
+}
+
+async function findCandidates(query: string): Promise<SearchHit[]> {
   const url =
-    `https://api.nal.usda.gov/fdc/v1/foods/search` +
-    `?query=${encodeURIComponent(query)}&api_key=${key}` +
-    `&dataType=Foundation,SR%20Legacy&pageSize=5`
-  const res = await fetch(url)
-  const data = (await res.json()) as any
+    `https://search.openfoodfacts.org/search` +
+    `?q=${encodeURIComponent(query)}&page_size=16&fields=code,product_name,brands`
 
-  return (data.foods ?? []).map((f: any) => {
-    const getNutrient = (name: string) =>
-      f.foodNutrients?.find((n: any) => n.nutrientName === name)?.value ?? null
+  const data = await fetchJson(url, 5000)
+  const hits = (data?.hits ?? []) as any[]
 
-    return {
-      name: f.description,
-      brand: 'Generic (USDA)',
-      servingSize: '100g',
-      calories: getNutrient('Energy'),
-      protein: getNutrient('Protein'),
-      carbs: getNutrient('Carbohydrate, by difference'),
-      fat: getNutrient('Total lipid (fat)'),
-    }
-  })
+  return hits
+    .filter((h) => h.code && h.product_name)
+    .map((h) => ({ code: h.code, product_name: h.product_name, brands: h.brands }))
+}
+
+async function fetchNutrition(hit: SearchHit) {
+  const url =
+    `https://world.openfoodfacts.org/api/v2/product/${hit.code}.json` +
+    `?fields=product_name,nutriments,brands,serving_size`
+
+  const data = await fetchJson(url, 4000)
+  const product = data?.product
+  if (!product) return null
+
+  const kcal = product.nutriments?.['energy-kcal_100g'] ?? product.nutriments?.['energy-kcal']
+  if (kcal == null) return null
+
+  return {
+    name: product.product_name || hit.product_name,
+    brand: (Array.isArray(hit.brands) ? hit.brands.join(', ') : product.brands || hit.brands) ?? '',
+    servingSize: product.serving_size ?? '100g',
+    calories: kcal,
+    protein: product.nutriments?.['proteins_100g'] ?? null,
+    carbs: product.nutriments?.['carbohydrates_100g'] ?? null,
+    fat: product.nutriments?.['fat_100g'] ?? null,
+  }
 }
 
 async function searchOpenFoodFacts(query: string) {
-  const url =
-    `https://world.openfoodfacts.org/cgi/search.pl` +
-    `?search_terms=${encodeURIComponent(query)}&json=1&page_size=50` +
-    `&fields=product_name,nutriments,brands,serving_size` +
-    `&sort_by=unique_scans_n&lc=en`
-  const res = await fetch(url)
-  const data = (await res.json()) as any
+  try {
+    const candidates = await findCandidates(query)
+    if (candidates.length === 0) return []
 
-  return (data.products ?? [])
-    .filter((p: any) => {
-      const kcal = p.nutriments?.['energy-kcal_100g'] ?? p.nutriments?.['energy-kcal']
-      return p.product_name && kcal != null
-    })
-    .map((p: any) => ({
-      name: p.product_name,
-      brand: p.brands ?? '',
-      servingSize: p.serving_size ?? '100g',
-      calories: p.nutriments?.['energy-kcal_100g'] ?? p.nutriments?.['energy-kcal'] ?? null,
-      protein: p.nutriments?.['proteins_100g'] ?? null,
-      carbs: p.nutriments?.['carbohydrates_100g'] ?? null,
-      fat: p.nutriments?.['fat_100g'] ?? null,
-    }))
-    .slice(0, 15)
+    const results = await Promise.allSettled(candidates.map(fetchNutrition))
+
+    return results
+      .filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof fetchNutrition>>> => r.status === 'fulfilled')
+      .map((r) => r.value)
+      .filter((v): v is NonNullable<typeof v> => v !== null)
+  } catch {
+    return []
+  }
 }
 
 router.get('/search', async (req, res) => {
@@ -59,20 +83,14 @@ router.get('/search', async (req, res) => {
     res.status(400).json({ error: 'Query parameter q is required' })
     return
   }
-  const [usdaResult, brandedResult] = await Promise.allSettled([
-    searchUSDA(query),
-    searchOpenFoodFacts(query),
-  ])
 
-  const usdaFoods = usdaResult.status === 'fulfilled' ? usdaResult.value : []
-  const brandedFoods = brandedResult.status === 'fulfilled' ? brandedResult.value : []
+  const commonMatches = matchCommonFoods(query)
+  const offResults = await searchOpenFoodFacts(query)
 
-  if (usdaResult.status === 'rejected' && brandedResult.status === 'rejected') {
-    res.status(500).json({ error: 'Failed to fetch food data' })
-    return
-  }
+  const seen = new Set(commonMatches.map((f) => f.name.toLowerCase()))
+  const merged = [...commonMatches, ...offResults.filter((f) => !seen.has(f.name.toLowerCase()))]
 
-  res.json({ foods: [...usdaFoods, ...brandedFoods] })
+  res.json({ foods: merged })
 })
 
 export default router

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
 import { api, type FoodItem, type MealPlan, type MealPlanItem, type MealType } from '../services/api'
+import { mealPlanPresets } from '../data/mealPlanPresets'
 
 const plans = ref<MealPlan[]>([])
 const expandedPlanId = ref<number | null>(null)
@@ -36,6 +37,13 @@ function startCreating() {
   creating.value = true
   planName.value = ''
   items.value = []
+  closeSearch()
+}
+
+function startFromPreset(preset: (typeof mealPlanPresets)[number]) {
+  creating.value = true
+  planName.value = preset.name
+  items.value = preset.items.map((item) => ({ ...item }))
   closeSearch()
 }
 
@@ -145,13 +153,23 @@ function toggleExpand(id: number) {
 
 <template>
   <div class="max-w-lg mx-auto p-4 pb-8">
-    <div class="flex items-center justify-between mb-5 mt-1">
+    <div class="flex items-center justify-between mb-3 mt-1">
       <h2 class="text-lg font-semibold text-gray-700">Meal Plans</h2>
       <button
         v-if="!creating"
         class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-lg transition-colors"
         @click="startCreating"
-      >+ New Plan</button>
+      >+ Blank Plan</button>
+    </div>
+
+    <div v-if="!creating" class="flex flex-wrap gap-2 mb-5">
+      <span class="text-xs text-gray-400 self-center mr-1">Start from a preset:</span>
+      <button
+        v-for="preset in mealPlanPresets"
+        :key="preset.name"
+        class="px-3 py-1.5 bg-white border border-gray-200 hover:border-emerald-300 hover:text-emerald-600 text-xs font-medium text-gray-600 rounded-lg transition-colors"
+        @click="startFromPreset(preset)"
+      >{{ preset.name }}</button>
     </div>
 
     <!-- Create form -->
