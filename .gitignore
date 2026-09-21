@@ -19,6 +19,16 @@ coverage
 .env.*
 !.env.example
 
+# Local SQLite database (created automatically on first run)
+*.db
+*.db-journal
+
+# Vite dependency cache
+.vite/
+
+# Stray lockfile at the repo root (the projects live in frontend/ and backend/)
+/package-lock.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

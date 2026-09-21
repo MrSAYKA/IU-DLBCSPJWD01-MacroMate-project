@@ -1,49 +1,220 @@
-# Macro Mate
+# MacroMate
 
-This template should help get you started developing with Vue 3 in Vite.
+MacroMate is a web application for tracking daily calories and macronutrients. Search for foods,
+log what you eat, compare your day against personal targets, and build reusable meal plans that
+you can log in one click.
 
-## Recommended IDE Setup
+Built for the IU International University module *Project: Java and Web Development* (DLBCSPJWD01).
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## Features
 
-## Recommended Browser Setup
+- **Accounts with Clerk.** Sign in with the methods you enable in Clerk (username and password,
+  or social providers such as GitHub, GitLab and Google). A **Continue as Guest** button creates
+  a separate throwaway account, so every visitor gets their own private data.
+- **Track your food.** Search foods, choose an amount in grams and add them to a daily log. Macro
+  cards show your progress against your goals, and a date picker lets you review any day.
+- **Daily goals.** Set targets for calories, protein, carbs and fat.
+- **Meal plans.** Build named plans grouped into breakfast, lunch, dinner and snacks. Start from
+  a preset (*Balanced Full Day*, *High Protein Day*) and edit it before saving. Log a whole plan
+  to today with one click.
+- **Food data.** Results come from [Open Food Facts](https://world.openfoodfacts.org/) plus a
+  built-in list of 38 common staples (rice varieties, chicken, eggs, oats, fruit and more) with
+  fixed macros, so basic searches always work.
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+## Tech stack
 
-## Type Support for `.vue` Imports in TS
+| Layer | Technology |
+| --- | --- |
+| Frontend | Vue 3, Vue Router, Vite, TypeScript, Tailwind CSS 4 |
+| Authentication | Clerk (`@clerk/vue` in the browser, `@clerk/express` on the server) |
+| Backend | Node.js, Express 5, TypeScript |
+| Database | SQLite through `better-sqlite3` |
+| Food data | Open Food Facts API and a built-in list of common foods |
+| Tests | Vitest, Vue Test Utils |
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+## How it fits together
 
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
+```
+Browser (Vue app) --/api--> Express API --> SQLite (backend/app.db)
+      |                          |
+      +--> Clerk (sign-in)       +--> Clerk (verifies the session token)
+                                 +--> Open Food Facts (food search)
 ```
 
-### Compile and Hot-Reload for Development
+In development the Vite server runs on port 5173 and proxies every `/api` request to the Express
+server on port 3000. The browser attaches a Clerk session token to each request, and the server
+uses the Clerk user id to keep each person's data separate.
 
-```sh
+## Getting started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) 20.19 or newer (or 22.12 or newer), which includes npm
+- A free [Clerk](https://clerk.com/) account
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/MrSAYKA/IU-DLBCSPJWD01-MacroMate.git
+cd IU-DLBCSPJWD01-MacroMate
+```
+
+### 2. Create a Clerk application
+
+1. In the [Clerk dashboard](https://dashboard.clerk.com/), create a new application.
+2. Under **User & authentication**, enable **Username** and **Password**. To allow the guest
+   button, do not require an email address or phone number at sign-up. Social providers such as
+   GitHub and Google are optional.
+3. Open **API keys** and keep the **publishable key** (`pk_test_...`) and **secret key**
+   (`sk_test_...`) at hand.
+
+### 3. Start the backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env      # on Windows cmd: copy .env.example .env
+```
+
+Open `backend/.env` and fill in `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. Then:
+
+```bash
+npm run start:dev
+```
+
+The API listens on <http://localhost:3000>. The SQLite database file `backend/app.db` is created
+automatically on first start.
+
+### 4. Start the frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env      # on Windows cmd: copy .env.example .env
+```
+
+Open `frontend/.env` and set `VITE_CLERK_PUBLISHABLE_KEY` to the same publishable key. Then:
+
+```bash
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+Open <http://localhost:5173>.
 
-```sh
-npm run build
+## Configuration
+
+| File | Variable | Purpose |
+| --- | --- | --- |
+| `backend/.env` | `PORT` | Port for the API (default `3000`, must match the proxy in `frontend/vite.config.ts`) |
+| `backend/.env` | `CLERK_PUBLISHABLE_KEY` | Clerk publishable key |
+| `backend/.env` | `CLERK_SECRET_KEY` | Clerk secret key, never commit or share it |
+| `frontend/.env` | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk publishable key for the browser |
+
+`.env` files are ignored by git. Copy the `.env.example` next to each one to get started.
+
+## Scripts
+
+Run these inside `frontend/`:
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server with hot reload |
+| `npm run build` | Type-check, then create a production build in `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run type-check` | Type-check the Vue and TypeScript code |
+| `npm run test:unit` | Run the unit tests in watch mode (add `-- --run` to run once) |
+
+Run these inside `backend/`:
+
+| Command | What it does |
+| --- | --- |
+| `npm run start:dev` | Start the API and restart it when files change |
+| `npm run build` | Compile TypeScript to `dist/` |
+| `npm start` | Run the compiled server (run `npm run build` first) |
+
+## Project structure
+
+```
+backend/
+  src/
+    server.ts            Express app, Clerk middleware, route registration
+    database.ts          SQLite connection
+    databaseinit.ts      Creates the tables on startup
+    data/commonFoods.ts  Built-in common foods
+    routes/              food, goals, logs and mealPlans endpoints
+frontend/
+  src/
+    main.ts              App start-up (shows a setup screen if the Clerk key is missing)
+    App.vue              Layout and navigation bar
+    router/              Routes and the sign-in guard
+    views/               Sign in, sign up, home, track, goals and meal plans pages
+    services/api.ts      Typed client for the backend API
+    data/                Meal plan presets
+    components/          Small shared components
+    __tests__/           Unit tests
 ```
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
+## API
 
-```sh
-npm run test:unit
+The server only exposes `/api`. Every endpoint except food search requires a signed-in user and
+only returns that user's own data.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/api/food/search?q=` | Search foods (public) |
+| GET, PUT | `/api/goals` | Read or update daily goals |
+| GET | `/api/logs?date=YYYY-MM-DD` | Log entries for a day |
+| GET | `/api/logs/summary?date=YYYY-MM-DD` | Macro totals for a day |
+| POST | `/api/logs` | Add a log entry |
+| DELETE | `/api/logs/:id` | Delete a log entry |
+| GET, POST | `/api/meal-plans` | List or create meal plans |
+| DELETE | `/api/meal-plans/:id` | Delete a meal plan |
+| POST | `/api/meal-plans/:id/log` | Log every item of a plan to a date (default today) |
+
+## Testing
+
+### Automated
+
+```bash
+cd frontend
+npm run test:unit -- --run
 ```
 
+The unit tests cover the Clerk key validation, the setup screen and the meal plan presets.
+
+### Manual test cases
+
+| # | Steps | Expected result |
+| --- | --- | --- |
+| 1 | Open the app while signed out and go to `/goals` | You are redirected to the sign-in page |
+| 2 | Click **Continue as Guest** | A guest account is created and the dashboard opens with the navigation bar |
+| 3 | Open **Goals**, enter targets and save | The button shows *Saved!* and the targets appear on the Track page |
+| 4 | Open **Track Your Food**, search `eggs`, pick a result, enter an amount, click **Add** | The item appears in the log and the macro cards update |
+| 5 | Delete the log entry with the × button | The entry disappears and the totals update |
+| 6 | Open **Meal Plans**, choose a preset, edit an item and save | The plan is listed with its item count and calories |
+| 7 | Click **Log to Today** on a plan, then open **Track Your Food** | All items of the plan are in today's log |
+| 8 | Click **Logout** | You return to the sign-in page |
+| 9 | Remove `frontend/.env` and restart the frontend | A setup screen explains how to add the Clerk key instead of a blank page |
+
+## Troubleshooting
+
+- **Blank page or a setup screen.** `frontend/.env` is missing or does not contain a valid
+  `VITE_CLERK_PUBLISHABLE_KEY`. Restart `npm run dev` after editing it.
+- **The backend stops right after starting.** `backend/.env` is missing `CLERK_PUBLISHABLE_KEY`
+  or `CLERK_SECRET_KEY`. The error message names the missing value.
+- **Requests fail with a proxy error.** The backend is not running on port 3000.
+- **Continue as Guest shows an error.** Your Clerk application requires an email address or phone
+  number at sign-up. Allow sign-up with a username and password only, or use the normal sign-up
+  page.
+- **Food search returns few results.** Open Food Facts is a free public service and can be slow
+  or unavailable. The search then returns only the matching built-in foods (or an empty list)
+  instead of an error.
+- **Reset all data.** Stop the backend and delete `backend/app.db`. It is recreated empty on the
+  next start.
+
+## Acknowledgements
+
+Food data comes from [Open Food Facts](https://world.openfoodfacts.org/) and is available under
+the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).

@@ -82,14 +82,25 @@ async function deleteLog(id: number) {
   await loadData()
 }
 
-const macros = computed(() => [
+type MacroColor = 'orange' | 'blue' | 'yellow' | 'red'
+
+interface MacroRow {
+  key: string
+  label: string
+  unit: string
+  value: number
+  goal: number | null
+  color: MacroColor
+}
+
+const macros = computed<MacroRow[]>(() => [
   { key: 'calories', label: 'Calories', unit: 'kcal', value: summary.value.calories, goal: goals.value.calories, color: 'orange' },
   { key: 'protein',  label: 'Protein',  unit: 'g',    value: summary.value.protein,  goal: goals.value.protein,  color: 'blue'   },
   { key: 'carbs',    label: 'Carbs',    unit: 'g',    value: summary.value.carbs,    goal: goals.value.carbs,    color: 'yellow' },
   { key: 'fat',      label: 'Fat',      unit: 'g',    value: summary.value.fat,      goal: goals.value.fat,      color: 'red'    },
 ])
 
-const colorMap: Record<string, { text: string; bar: string; border: string }> = {
+const colorMap: Record<MacroColor, { text: string; bar: string; border: string }> = {
   orange: { text: 'text-orange-500', bar: 'bg-orange-400', border: 'border-orange-100' },
   blue:   { text: 'text-blue-500',   bar: 'bg-blue-400',   border: 'border-blue-100'   },
   yellow: { text: 'text-yellow-500', bar: 'bg-yellow-400', border: 'border-yellow-100' },

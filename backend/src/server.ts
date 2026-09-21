@@ -2,6 +2,18 @@ import express from 'express'
 import cors from 'cors'
 import dotenv from 'dotenv'
 dotenv.config()
+
+// Clerk's middleware runs on every request, so without both keys every route fails with a 500.
+// Fail fast at startup with a clear message instead.
+const missingKeys = ['CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY'].filter((name) => !process.env[name])
+if (missingKeys.length > 0) {
+  console.error(
+    `Missing ${missingKeys.join(' and ')} in backend/.env. ` +
+      'Copy backend/.env.example to backend/.env and add your Clerk keys (see the README).',
+  )
+  process.exit(1)
+}
+
 import { clerkMiddleware } from '@clerk/express'
 import './databaseinit'
 
