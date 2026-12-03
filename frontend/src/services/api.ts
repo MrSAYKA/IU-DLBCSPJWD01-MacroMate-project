@@ -31,12 +31,15 @@ export const api = {
   logs: {
     getAll: (date?: string) =>
       request<{ logs: FoodLog[] }>(`/logs${date ? `?date=${date}` : ''}`),
-    add: (entry: Omit<FoodLog, 'id' | 'logged_at'>) =>
+    add: (entry: Omit<FoodLog, 'id'>) =>
       request<{ id: number }>('/logs', { method: 'POST', body: JSON.stringify(entry) }),
     delete: (id: number) =>
       request<{ success: boolean }>(`/logs/${id}`, { method: 'DELETE' }),
     summary: (date?: string) =>
       request<MacroSummary>(`/logs/summary${date ? `?date=${date}` : ''}`),
+    // Daily totals between two local dates (inclusive). Days without entries are left out.
+    history: (from: string, to: string) =>
+      request<{ days: DailyTotals[] }>(`/logs/history?from=${from}&to=${to}`),
   },
 
   goals: {
@@ -86,6 +89,10 @@ export interface MacroSummary {
   protein: number
   carbs: number
   fat: number
+}
+
+export interface DailyTotals extends MacroSummary {
+  date: string
 }
 
 export interface MacroGoals {

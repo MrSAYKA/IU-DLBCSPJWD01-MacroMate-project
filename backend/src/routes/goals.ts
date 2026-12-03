@@ -1,13 +1,13 @@
 import { Router, Response } from 'express'
-import { requireAuth, getAuth } from '@clerk/express'
+import { requireUser, currentUserId } from '../middleware/requireUser'
 import db from '../database'
 
 const router = Router()
 
-router.use(requireAuth())
+router.use(requireUser)
 
 router.get('/', (req, res: Response) => {
-  const { userId } = getAuth(req)
+  const userId = currentUserId(req)
   const goals = db
     .prepare('SELECT calories, protein, carbs, fat FROM goals WHERE user_id = ?')
     .get(userId) as { calories: number; protein: number; carbs: number; fat: number } | undefined
@@ -15,7 +15,7 @@ router.get('/', (req, res: Response) => {
 })
 
 router.put('/', (req, res: Response) => {
-  const { userId } = getAuth(req)
+  const userId = currentUserId(req)
   const { calories, protein, carbs, fat } = req.body
   db.prepare(`
     INSERT INTO goals (user_id, calories, protein, carbs, fat)

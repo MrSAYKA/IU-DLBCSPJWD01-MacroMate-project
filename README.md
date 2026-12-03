@@ -11,6 +11,9 @@ Built for the IU International University module *Project: Java and Web Developm
 - **Accounts with Clerk.** Sign in with the methods you enable in Clerk (username and password,
   or social providers such as GitHub, GitLab and Google). A **Continue as Guest** button creates
   a separate throwaway account, so every visitor gets their own private data.
+- **Dashboard.** Today's calories and macros against your goals, a doughnut chart of where
+  today's calories come from (protein, carbs, fat) and a bar chart of the last 7 days with your
+  calorie goal as a dashed line (Chart.js).
 - **Track your food.** Search foods, choose an amount in grams and add them to a daily log. Macro
   cards show your progress against your goals, and a date picker lets you review any day.
 - **Daily goals.** Set targets for calories, protein, carbs and fat.
@@ -25,7 +28,7 @@ Built for the IU International University module *Project: Java and Web Developm
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | Vue 3, Vue Router, Vite, TypeScript, Tailwind CSS 4 |
+| Frontend | Vue 3, Vue Router, Vite, TypeScript, Tailwind CSS 4, Chart.js |
 | Authentication | Clerk (`@clerk/vue` in the browser, `@clerk/express` on the server) |
 | Backend | Node.js, Express 5, TypeScript |
 | Database | SQLite through `better-sqlite3` |
@@ -167,6 +170,7 @@ only returns that user's own data.
 | GET, PUT | `/api/goals` | Read or update daily goals |
 | GET | `/api/logs?date=YYYY-MM-DD` | Log entries for a day |
 | GET | `/api/logs/summary?date=YYYY-MM-DD` | Macro totals for a day |
+| GET | `/api/logs/history?from=YYYY-MM-DD&to=YYYY-MM-DD` | Daily totals for a range of up to 92 days (dashboard chart) |
 | POST | `/api/logs` | Add a log entry |
 | DELETE | `/api/logs/:id` | Delete a log entry |
 | GET, POST | `/api/meal-plans` | List or create meal plans |
@@ -182,7 +186,9 @@ cd frontend
 npm run test:unit -- --run
 ```
 
-The unit tests cover the Clerk key validation, the setup screen and the meal plan presets.
+The unit tests cover the Clerk key validation, the setup screen, the meal plan presets, the
+local-date helpers and the dashboard calculations (7-day range, filling empty days, calorie
+split, goal percentages, weekly average).
 
 ### Manual test cases
 
@@ -196,7 +202,9 @@ The unit tests cover the Clerk key validation, the setup screen and the meal pla
 | 6 | Open **Meal Plans**, choose a preset, edit an item and save | The plan is listed with its item count and calories |
 | 7 | Click **Log to Today** on a plan, then open **Track Your Food** | All items of the plan are in today's log |
 | 8 | Click **Logout** | You return to the sign-in page |
-| 9 | Remove `frontend/.env` and restart the frontend | A setup screen explains how to add the Clerk key instead of a blank page |
+| 9 | Log foods on several days, then open the **Dashboard** | The progress bars match the Track page, the doughnut shows the calorie split, and the 7-day chart has one bar per day (an empty day shows no bar) and a dashed goal line |
+| 10 | Open the **Dashboard** at phone width (375 px) | Cards and charts stack in one column with no sideways scrolling |
+| 11 | Remove `frontend/.env` and restart the frontend | A setup screen explains how to add the Clerk key instead of a blank page |
 
 ## Troubleshooting
 
@@ -204,13 +212,21 @@ The unit tests cover the Clerk key validation, the setup screen and the meal pla
   `VITE_CLERK_PUBLISHABLE_KEY`. Restart `npm run dev` after editing it.
 - **The backend stops right after starting.** `backend/.env` is missing `CLERK_PUBLISHABLE_KEY`
   or `CLERK_SECRET_KEY`. The error message names the missing value.
-- **Requests fail with a proxy error.** The backend is not running on port 3000.
+- **Requests fail with a proxy error.** The backend is not running on port 3000. If it runs on
+  another port, start the frontend with `API_TARGET=http://localhost:<port>`.
 - **Continue as Guest shows an error.** Your Clerk application requires an email address or phone
   number at sign-up. Allow sign-up with a username and password only, or use the normal sign-up
   page.
 - **Food search returns few results.** Open Food Facts is a free public service and can be slow
   or unavailable. The search then returns only the matching built-in foods (or an empty list)
   instead of an error.
+- **Saving goals or logging food fails with a server error (`FOREIGN KEY constraint failed`).**
+  `backend/app.db` was created by an older version of the app. Stop the backend and move or
+  delete `backend/app.db`; a database with the current tables is created on the next start.
+- **Every request fails with *Not signed in* right after signing up.** Older backend versions
+  rejected Clerk sessions that still have a pending task, such as choosing an organization when
+  Organizations are enabled with membership required. The backend now accepts those sessions;
+  you can also turn off *Membership required* under Configure → Organizations in Clerk.
 - **Reset all data.** Stop the backend and delete `backend/app.db`. It is recreated empty on the
   next start.
 

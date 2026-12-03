@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { api, type FoodItem, type MealPlan, type MealPlanItem, type MealType } from '../services/api'
 import { mealPlanPresets } from '../data/mealPlanPresets'
+import { localDate } from '../utils/localDate'
 
 const plans = ref<MealPlan[]>([])
 const expandedPlanId = ref<number | null>(null)
@@ -24,6 +25,7 @@ const searchQuery = ref('')
 const searchResults = ref<FoodItem[]>([])
 const selectedFood = ref<FoodItem | null>(null)
 const grams = ref(100)
+const validGrams = computed(() => typeof grams.value === 'number' && grams.value > 0)
 const searching = ref(false)
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -94,7 +96,7 @@ function selectFood(food: FoodItem) {
 }
 
 function addItem(food: FoodItem) {
-  if (!activeMealType.value) return
+  if (!activeMealType.value || !validGrams.value) return
   const g = grams.value
   items.value.push({
     meal_type: activeMealType.value,
@@ -136,7 +138,7 @@ async function deletePlan(id: number) {
 async function logToday(id: number) {
   loggingPlanId.value = id
   try {
-    await api.mealPlans.logToDate(id)
+    await api.mealPlans.logToDate(id, localDate())
   } finally {
     loggingPlanId.value = null
   }
@@ -254,7 +256,8 @@ function toggleExpand(id: number) {
                 />
                 <span class="text-xs text-gray-400">g</span>
                 <button
-                  class="ml-auto px-4 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-lg transition-colors"
+                  class="ml-auto px-4 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+                  :disabled="!validGrams"
                   @click="addItem(food)"
                 >Add</button>
               </div>

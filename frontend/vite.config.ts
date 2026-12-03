@@ -19,8 +19,9 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      // Forwards API calls to the Express backend. Set API_TARGET if it runs on another port.
       '/api': {
-        target: 'http://localhost:3000',
+        target: process.env.API_TARGET ?? 'http://localhost:3000',
         changeOrigin: true,
       },
     },

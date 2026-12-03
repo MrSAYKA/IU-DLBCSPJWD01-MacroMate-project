@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { api, type FoodItem, type FoodLog, type MacroSummary, type MacroGoals } from '../services/api'
+import { localDate, localDateTime } from '../utils/localDate'
 
-const today = new Date().toISOString().slice(0, 10)
+const today = localDate()
 const date = ref(today)
 
 const summary = ref<MacroSummary>({ calories: 0, protein: 0, carbs: 0, fat: 0 })
@@ -15,6 +16,7 @@ const selectedFood = ref<FoodItem | null>(null)
 const grams = ref(100)
 const searching = ref(false)
 const adding = ref(false)
+const validGrams = computed(() => typeof grams.value === 'number' && grams.value > 0)
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -56,6 +58,7 @@ function selectFood(food: FoodItem) {
 }
 
 async function addFood(food: FoodItem) {
+  if (!validGrams.value) return
   adding.value = true
   try {
     const g = grams.value
@@ -67,6 +70,7 @@ async function addFood(food: FoodItem) {
       fat: food.fat !== null ? +(food.fat / 100 * g).toFixed(1) : null,
       quantity: 1,
       unit: `${g}g`,
+      logged_at: localDateTime(date.value),
     })
     searchQuery.value = ''
     searchResults.value = []
@@ -196,7 +200,7 @@ function progress(value: number, goal: number | null) {
             />
             <span class="text-xs text-gray-400">g</span>
             <button
-              :disabled="adding"
+              :disabled="adding || !validGrams"
               class="ml-auto px-4 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
               @click="addFood(food)"
             >

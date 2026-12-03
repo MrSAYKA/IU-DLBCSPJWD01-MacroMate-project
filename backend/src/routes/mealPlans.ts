@@ -1,10 +1,10 @@
 import { Router, Response } from 'express'
-import { requireAuth, getAuth } from '@clerk/express'
+import { requireUser, currentUserId } from '../middleware/requireUser'
 import db from '../database'
 
 const router = Router()
 
-router.use(requireAuth())
+router.use(requireUser)
 
 interface PlanItemInput {
   meal_type: string
@@ -18,7 +18,7 @@ interface PlanItemInput {
 }
 
 router.get('/', (req, res: Response) => {
-  const { userId } = getAuth(req)
+  const userId = currentUserId(req)
   const plans = db
     .prepare('SELECT id, name, created_at FROM meal_plans WHERE user_id = ? ORDER BY created_at DESC')
     .all(userId) as { id: number; name: string; created_at: string }[]
@@ -34,7 +34,7 @@ router.get('/', (req, res: Response) => {
 })
 
 router.post('/', (req, res: Response) => {
-  const { userId } = getAuth(req)
+  const userId = currentUserId(req)
   const { name, items } = req.body as { name: string; items: PlanItemInput[] }
   if (!name || !items?.length) {
     res.status(400).json({ error: 'name and at least one item are required' })
@@ -70,7 +70,7 @@ router.post('/', (req, res: Response) => {
 })
 
 router.delete('/:id', (req, res: Response) => {
-  const { userId } = getAuth(req)
+  const userId = currentUserId(req)
   const plan = db
     .prepare('SELECT id FROM meal_plans WHERE id = ? AND user_id = ?')
     .get(req.params.id, userId)
@@ -86,8 +86,12 @@ router.delete('/:id', (req, res: Response) => {
 })
 
 router.post('/:id/log', (req, res: Response) => {
-  const { userId } = getAuth(req)
+  const userId = currentUserId(req)
   const date = (req.body?.date as string) ?? new Date().toISOString().slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    res.status(400).json({ error: 'date must look like YYYY-MM-DD' })
+    return
+  }
 
   const plan = db
     .prepare('SELECT id FROM meal_plans WHERE id = ? AND user_id = ?')
