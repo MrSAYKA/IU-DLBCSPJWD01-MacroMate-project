@@ -19,8 +19,10 @@ const router = createRouter({
   ],
 })
 
+// Pages with requiresAuth need a signed-in user
 const publicPaths = ['/auth', '/sign-up']
 
+// Redirect signed-out users to the sign-in page, and signed-in users away from it
 router.beforeEach(async (to) => {
   const isSignedIn = !!(await getToken())
   if (to.meta.requiresAuth && !isSignedIn) return '/auth'

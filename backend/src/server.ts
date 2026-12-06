@@ -27,8 +27,9 @@ const port = process.env.PORT || 3000
 
 app.use(cors())
 app.use(express.json())
-app.use(clerkMiddleware())
+app.use(clerkMiddleware()) // reads the session token so routes can get the user id
 
+// /api/food is public, the other routes need a signed-in user
 app.use('/api/food', foodRoutes)
 app.use('/api/goals', goalsRoutes)
 app.use('/api/logs', logsRoutes)

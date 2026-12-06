@@ -5,6 +5,7 @@ export interface MealPlanPreset {
   items: MealPlanItem[]
 }
 
+// Example plans the user can start from and edit before saving
 export const mealPlanPresets: MealPlanPreset[] = [
   {
     name: 'Balanced Full Day',

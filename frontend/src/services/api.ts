@@ -1,7 +1,9 @@
 import { getToken } from '@clerk/vue'
 
+// Vite proxies /api to the backend (see vite.config.ts)
 const BASE_URL = '/api'
 
+// Adds the Clerk session token so the backend knows who the user is
 async function getHeaders(): Promise<HeadersInit> {
   const token = await getToken()
   return {
@@ -10,6 +12,7 @@ async function getHeaders(): Promise<HeadersInit> {
   }
 }
 
+// Wrapper around fetch: throws with the server's error message when the response isn't ok
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     ...options,
@@ -22,6 +25,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return res.json() as Promise<T>
 }
 
+// One function per backend endpoint, grouped by resource
 export const api = {
   food: {
     search: (q: string) =>
@@ -62,6 +66,7 @@ export const api = {
   },
 }
 
+// Search result; nutrition values are per 100 g
 export interface FoodItem {
   name: string
   brand: string
@@ -72,6 +77,7 @@ export interface FoodItem {
   fat: number | null
 }
 
+// Log entry; values are for the whole portion
 export interface FoodLog {
   id?: number
   food_name: string

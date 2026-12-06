@@ -52,6 +52,7 @@ export const commonFoods: CommonFood[] = [
   { name: 'Tomato', calories: 18, protein: 0.9, carbs: 3.9, fat: 0.2 },
 ]
 
+// Matches name or aliases, returned in the same format as Open Food Facts results
 export function matchCommonFoods(query: string) {
   const q = query.trim().toLowerCase()
   if (!q) return []

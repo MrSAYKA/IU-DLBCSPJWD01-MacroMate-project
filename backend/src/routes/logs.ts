@@ -6,6 +6,7 @@ const router = Router()
 
 router.use(requireUser)
 
+// GET /api/logs/summary?date= - totals for one day (zeros if nothing logged)
 router.get('/summary', (req, res: Response) => {
   const userId = currentUserId(req)
   const date = (req.query.date as string) ?? new Date().toISOString().slice(0, 10)
@@ -60,6 +61,7 @@ router.get('/history', (req, res: Response) => {
   res.json({ days })
 })
 
+// GET /api/logs?date= - entries for one day
 router.get('/', (req, res: Response) => {
   const userId = currentUserId(req)
   const date = (req.query.date as string) ?? new Date().toISOString().slice(0, 10)
@@ -74,6 +76,7 @@ router.get('/', (req, res: Response) => {
   res.json({ logs })
 })
 
+// POST /api/logs - values are already calculated for the portion by the frontend
 router.post('/', (req, res: Response) => {
   const userId = currentUserId(req)
   const { food_name, calories, protein, carbs, fat, quantity = 1, unit = 'serving', logged_at } = req.body
@@ -95,6 +98,7 @@ router.post('/', (req, res: Response) => {
   res.status(201).json({ id: result.lastInsertRowid })
 })
 
+// DELETE /api/logs/:id - only the owner's entries can be deleted
 router.delete('/:id', (req, res: Response) => {
   const userId = currentUserId(req)
   const result = db

@@ -1,5 +1,9 @@
 import db from './database'
 
+// Creates the tables if they don't exist yet. Existing tables are not changed,
+// so delete app.db after changing the schema.
+// user_id is the Clerk user id; there is no users table because Clerk stores the accounts.
+
 db.exec(`
 CREATE TABLE IF NOT EXISTS food_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

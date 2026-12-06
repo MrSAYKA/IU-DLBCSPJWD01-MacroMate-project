@@ -10,6 +10,7 @@ import { isValidPublishableKey } from './utils/clerkKey'
 
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
+// Start the app only when the Clerk key is set
 if (isValidPublishableKey(publishableKey)) {
   const app = createApp(App)
 

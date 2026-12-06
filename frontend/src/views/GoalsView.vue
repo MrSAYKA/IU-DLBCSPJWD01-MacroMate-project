@@ -10,6 +10,7 @@ const fat = ref<number | null>(null)
 const saving = ref(false)
 const saved = ref(false)
 
+// Fill the form with the saved goals
 onMounted(async () => {
   const goals = await api.goals.get()
   calories.value = goals.calories
@@ -21,6 +22,7 @@ onMounted(async () => {
 async function save() {
   saving.value = true
   try {
+    // empty fields are saved as null (no goal)
     await api.goals.set({
       calories: calories.value || null,
       protein: protein.value || null,
@@ -28,6 +30,7 @@ async function save() {
       fat: fat.value || null,
     })
     saved.value = true
+    // show "Saved!" for 2 seconds
     setTimeout(() => { saved.value = false }, 2000)
   } finally {
     saving.value = false

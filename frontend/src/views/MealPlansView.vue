@@ -4,10 +4,12 @@ import { api, type FoodItem, type MealPlan, type MealPlanItem, type MealType } f
 import { mealPlanPresets } from '../data/mealPlanPresets'
 import { localDate } from '../utils/localDate'
 
+// Saved plans
 const plans = ref<MealPlan[]>([])
 const expandedPlanId = ref<number | null>(null)
 const loggingPlanId = ref<number | null>(null)
 
+// Plan currently being created
 const creating = ref(false)
 const planName = ref('')
 const items = ref<MealPlanItem[]>([])
@@ -20,6 +22,7 @@ const mealTypes: { key: MealType; label: string }[] = [
   { key: 'snack', label: 'Snack' },
 ]
 
+// Food search for the meal section that is open
 const activeMealType = ref<MealType | null>(null)
 const searchQuery = ref('')
 const searchResults = ref<FoodItem[]>([])
@@ -42,6 +45,7 @@ function startCreating() {
   closeSearch()
 }
 
+// Copy the preset so editing it doesn't change the preset itself
 function startFromPreset(preset: (typeof mealPlanPresets)[number]) {
   creating.value = true
   planName.value = preset.name
@@ -72,6 +76,7 @@ function itemsFor(type: MealType) {
   return items.value.filter((i) => i.meal_type === type)
 }
 
+// Search 400 ms after the user stops typing
 watch(searchQuery, (q) => {
   selectedFood.value = null
   if (searchTimer) clearTimeout(searchTimer)
@@ -95,6 +100,7 @@ function selectFood(food: FoodItem) {
   grams.value = 100
 }
 
+// Adds the food to the open meal, scaled from per-100 g to the chosen amount
 function addItem(food: FoodItem) {
   if (!activeMealType.value || !validGrams.value) return
   const g = grams.value
@@ -135,6 +141,7 @@ async function deletePlan(id: number) {
   await loadPlans()
 }
 
+// Logs every item of the plan to today (local date)
 async function logToday(id: number) {
   loggingPlanId.value = id
   try {

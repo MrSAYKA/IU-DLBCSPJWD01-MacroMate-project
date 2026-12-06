@@ -6,6 +6,7 @@ const router = Router()
 
 router.use(requireUser)
 
+// GET /api/goals - all null if the user hasn't saved goals yet
 router.get('/', (req, res: Response) => {
   const userId = currentUserId(req)
   const goals = db
@@ -14,6 +15,7 @@ router.get('/', (req, res: Response) => {
   res.json(goals ?? { calories: null, protein: null, carbs: null, fat: null })
 })
 
+// PUT /api/goals - insert on first save, update afterwards
 router.put('/', (req, res: Response) => {
   const userId = currentUserId(req)
   const { calories, protein, carbs, fat } = req.body

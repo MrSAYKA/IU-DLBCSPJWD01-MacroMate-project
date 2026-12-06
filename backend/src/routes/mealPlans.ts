@@ -17,6 +17,7 @@ interface PlanItemInput {
   unit: string
 }
 
+// GET /api/meal-plans - user's plans with their items, newest first
 router.get('/', (req, res: Response) => {
   const userId = currentUserId(req)
   const plans = db
@@ -33,6 +34,7 @@ router.get('/', (req, res: Response) => {
   res.json({ plans: result })
 })
 
+// POST /api/meal-plans - { name, items }
 router.post('/', (req, res: Response) => {
   const userId = currentUserId(req)
   const { name, items } = req.body as { name: string; items: PlanItemInput[] }
@@ -47,6 +49,7 @@ router.post('/', (req, res: Response) => {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
 
+  // transaction so the plan is never saved without its items
   const planId = db.transaction(() => {
     const result = insertPlan.run(userId, name)
     const id = result.lastInsertRowid
@@ -69,6 +72,7 @@ router.post('/', (req, res: Response) => {
   res.status(201).json({ id: planId })
 })
 
+// DELETE /api/meal-plans/:id - deletes the items first because of the foreign key
 router.delete('/:id', (req, res: Response) => {
   const userId = currentUserId(req)
   const plan = db
@@ -85,6 +89,7 @@ router.delete('/:id', (req, res: Response) => {
   res.json({ success: true })
 })
 
+// POST /api/meal-plans/:id/log - copies all items into the food log for { date }
 router.post('/:id/log', (req, res: Response) => {
   const userId = currentUserId(req)
   const date = (req.body?.date as string) ?? new Date().toISOString().slice(0, 10)
@@ -109,6 +114,7 @@ router.post('/:id/log', (req, res: Response) => {
     INSERT INTO food_logs (user_id, food_name, calories, protein, carbs, fat, quantity, unit, logged_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
+  // plans have no meal times, so everything is logged at noon
   const loggedAt = `${date} 12:00:00`
 
   db.transaction(() => {

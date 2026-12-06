@@ -20,6 +20,7 @@ const validGrams = computed(() => typeof grams.value === 'number' && grams.value
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 
+// Reload totals, goals and entries for the selected date
 async function loadData() {
   const [s, g, l] = await Promise.all([
     api.logs.summary(date.value),
@@ -34,6 +35,7 @@ async function loadData() {
 onMounted(loadData)
 watch(date, loadData)
 
+// Search 400 ms after the user stops typing instead of on every key
 watch(searchQuery, (q) => {
   selectedFood.value = null
   if (searchTimer) clearTimeout(searchTimer)
@@ -57,6 +59,7 @@ function selectFood(food: FoodItem) {
   grams.value = 100
 }
 
+// Converts the per-100 g values to the chosen amount and logs it on the selected date
 async function addFood(food: FoodItem) {
   if (!validGrams.value) return
   adding.value = true
@@ -104,6 +107,7 @@ const macros = computed<MacroRow[]>(() => [
   { key: 'fat',      label: 'Fat',      unit: 'g',    value: summary.value.fat,      goal: goals.value.fat,      color: 'red'    },
 ])
 
+// Tailwind classes per macro (written out in full so Tailwind includes them)
 const colorMap: Record<MacroColor, { text: string; bar: string; border: string }> = {
   orange: { text: 'text-orange-500', bar: 'bg-orange-400', border: 'border-orange-100' },
   blue:   { text: 'text-blue-500',   bar: 'bg-blue-400',   border: 'border-blue-100'   },
@@ -111,6 +115,7 @@ const colorMap: Record<MacroColor, { text: string; bar: string; border: string }
   red:    { text: 'text-red-500',    bar: 'bg-red-400',    border: 'border-red-100'    },
 }
 
+// Progress bar width in percent, capped at 100
 function progress(value: number, goal: number | null) {
   if (!goal) return 0
   return Math.min((value / goal) * 100, 100)
