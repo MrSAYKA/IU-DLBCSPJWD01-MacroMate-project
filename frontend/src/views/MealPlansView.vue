@@ -3,6 +3,10 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { api, type FoodItem, type MealPlan, type MealPlanItem, type MealType } from '../services/api'
 import { mealPlanPresets } from '../data/mealPlanPresets'
 import { localDate } from '../utils/localDate'
+import PlateIcon from '../components/PlateIcon.vue'
+import { PLATE_COLORS } from '../utils/plates'
+import { cleanResults } from '../utils/foods'
+import IconX from '../components/IconX.vue'
 
 // Saved plans
 const plans = ref<MealPlan[]>([])
@@ -88,7 +92,7 @@ watch(searchQuery, (q) => {
     searching.value = true
     try {
       const { foods } = await api.food.search(q)
-      searchResults.value = foods
+      searchResults.value = cleanResults(foods)
     } finally {
       searching.value = false
     }
@@ -151,6 +155,11 @@ async function logToday(id: number) {
   }
 }
 
+// Grams of one macro across a plan
+function planMacro(plan: MealPlan, key: 'protein' | 'carbs' | 'fat') {
+  return Math.round(plan.items.reduce((sum, i) => sum + (i[key] ?? 0), 0))
+}
+
 function planCalories(plan: MealPlan) {
   return Math.round(plan.items.reduce((sum, i) => sum + (i.calories ?? 0), 0))
 }
@@ -161,45 +170,51 @@ function toggleExpand(id: number) {
 </script>
 
 <template>
-  <div class="max-w-lg mx-auto p-4 pb-8">
-    <div class="flex items-center justify-between mb-3 mt-1">
-      <h2 class="text-lg font-semibold text-gray-700">Meal Plans</h2>
+  <div class="max-w-6xl mx-auto px-4 md:px-8 pt-6 md:pt-10 pb-12">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
+      <div>
+        <h1 class="page-title">Meal plans</h1>
+        <p class="text-muted font-medium mt-1">Save a day of eating and log it again in one click.</p>
+      </div>
       <button
         v-if="!creating"
-        class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-lg transition-colors"
+        class="btn btn-primary"
         @click="startCreating"
-      >+ Blank Plan</button>
+      >New blank plan</button>
     </div>
 
-    <div v-if="!creating" class="flex flex-wrap gap-2 mb-5">
-      <span class="text-xs text-gray-400 self-center mr-1">Start from a preset:</span>
+    <div v-if="!creating" class="flex flex-wrap gap-2 mb-6">
+      <span class="text-sm font-semibold text-muted self-center mr-1">Start from a preset:</span>
       <button
         v-for="preset in mealPlanPresets"
         :key="preset.name"
-        class="px-3 py-1.5 bg-white border border-gray-200 hover:border-emerald-300 hover:text-emerald-600 text-xs font-medium text-gray-600 rounded-lg transition-colors"
+        class="btn btn-secondary py-2! text-sm!"
         @click="startFromPreset(preset)"
       >{{ preset.name }}</button>
     </div>
 
     <!-- Create form -->
-    <div v-if="creating" class="bg-white rounded-xl border border-gray-100 p-4 mb-5">
+    <section v-if="creating" class="panel p-5 md:p-6 mb-6">
       <input
         v-model="planName"
         type="text"
         placeholder="Plan name (e.g. High Protein Day)"
-        class="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+        aria-label="Plan name"
+        class="field md:max-w-md mb-5 text-lg! font-bold"
       />
 
-      <div v-for="mt in mealTypes" :key="mt.key" class="mb-4 last:mb-0">
+      <!-- Meal sections: stacked on phones, two columns from tablet up -->
+      <div class="md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-2 md:items-start">
+      <div v-for="mt in mealTypes" :key="mt.key" class="mb-4">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-sm font-semibold text-gray-600">{{ mt.label }}</h3>
+          <h2 class="section-title">{{ mt.label }}</h2>
           <button
-            class="text-xs font-medium text-emerald-600 hover:text-emerald-700"
+            class="text-sm font-semibold underline underline-offset-2 hover:text-plate-blue"
             @click="toggleSearch(mt.key)"
           >{{ activeMealType === mt.key ? 'Close' : '+ Add food' }}</button>
         </div>
 
-        <div v-if="itemsFor(mt.key).length" class="divide-y divide-gray-50 mb-2">
+        <div v-if="itemsFor(mt.key).length" class="divide-y divide-line mb-2">
           <div
             v-for="(item, idx) in items"
             v-show="item.meal_type === mt.key"
@@ -207,63 +222,68 @@ function toggleExpand(id: number) {
             class="flex items-center justify-between py-1.5"
           >
             <div class="min-w-0 flex-1">
-              <p class="text-sm text-gray-700 truncate">{{ item.food_name }}</p>
-              <p class="text-xs text-gray-400">
+              <p class="font-semibold truncate">{{ item.food_name }}</p>
+              <p class="text-sm text-muted">
                 {{ item.unit }}
                 <template v-if="item.calories !== null"> · {{ Math.round(item.calories) }} kcal</template>
               </p>
             </div>
             <button
-              class="ml-3 w-6 h-6 flex items-center justify-center text-gray-300 hover:text-red-400 hover:bg-red-50 rounded-full transition-colors text-base leading-none"
+              class="ml-3 w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 shrink-0 flex items-center justify-center text-muted hover:text-danger hover:bg-[#fbe9e7] rounded-full transition-colors"
+              :aria-label="`Remove ${item.food_name}`"
               @click="removeItem(idx)"
-            >×</button>
+            ><IconX /></button>
           </div>
         </div>
 
-        <div v-if="activeMealType === mt.key" class="bg-gray-50 rounded-lg p-3">
+        <div v-if="activeMealType === mt.key" class="bg-chalk rounded-xl p-3">
           <input
             v-model="searchQuery"
             type="text"
             placeholder="Search for a food..."
-            class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            :aria-label="`Search for a food to add to ${mt.label}`"
+            class="field"
           />
 
-          <div v-if="searching" class="mt-2 text-xs text-gray-400 text-center py-2">Searching...</div>
+          <div v-if="searching" class="mt-2 text-sm text-muted text-center py-2">Searching...</div>
 
-          <div v-else-if="searchResults.length" class="mt-2 max-h-56 overflow-y-auto divide-y divide-gray-100">
-            <div v-for="food in searchResults" :key="food.name + food.brand" class="py-1">
-              <div
-                class="flex items-start justify-between rounded-lg px-2 py-2 cursor-pointer hover:bg-white transition-colors"
+          <div v-else-if="searchResults.length" class="mt-2 max-h-56 overflow-y-auto divide-y divide-line pb-8 [mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)]">
+            <div v-for="(food, i) in searchResults" :key="food.name + food.brand" class="py-1">
+              <button
+                type="button"
+                class="w-full text-left flex items-start justify-between rounded-lg px-2 py-2 hover:bg-white transition-colors"
+                :aria-expanded="selectedFood === food"
                 @click="selectFood(food)"
               >
                 <div class="min-w-0 flex-1">
-                  <p class="text-sm font-medium text-gray-700 truncate">{{ food.name }}</p>
-                  <p class="text-xs text-gray-400">{{ food.brand || 'Generic' }}</p>
+                  <p class="font-semibold truncate">{{ food.name }}</p>
+                  <p class="text-sm text-muted">{{ food.brand || 'Generic' }}</p>
                 </div>
                 <div class="text-right shrink-0 ml-3">
-                  <span class="text-sm font-medium text-gray-600" v-if="food.calories !== null">
+                  <span class="font-bold" v-if="food.calories !== null">
                     {{ Math.round(food.calories) }}
                   </span>
-                  <span v-else class="text-sm text-gray-300">—</span>
-                  <span class="text-xs text-gray-300 ml-0.5">kcal/100g</span>
+                  <span v-else class="text-muted">—</span>
+                  <span class="text-xs text-muted ml-1">kcal/100g</span>
                 </div>
-              </div>
+              </button>
 
               <div
                 v-if="selectedFood === food"
-                class="mx-2 mb-2 p-3 bg-emerald-50 rounded-lg flex items-center gap-3"
+                class="mx-2 mb-2 mt-1 p-3 bg-white rounded-lg flex items-center gap-3"
                 @click.stop
               >
-                <label class="text-xs text-gray-500 shrink-0">Amount</label>
+                <label :for="`plan-grams-${i}`" class="text-sm font-semibold text-muted shrink-0">Amount</label>
                 <input
+                  :id="`plan-grams-${i}`"
                   v-model.number="grams"
                   type="number"
                   min="1"
-                  class="w-20 px-2 py-1.5 border border-gray-200 rounded-lg text-sm text-center bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                  class="field w-24! text-center py-2!"
                 />
-                <span class="text-xs text-gray-400">g</span>
+                <span class="text-sm text-muted">g</span>
                 <button
-                  class="ml-auto px-4 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+                  class="btn btn-primary ml-auto py-2!"
                   :disabled="!validGrams"
                   @click="addItem(food)"
                 >Add</button>
@@ -271,61 +291,74 @@ function toggleExpand(id: number) {
             </div>
           </div>
 
-          <div v-else-if="searchQuery.trim() && !searching" class="mt-2 text-xs text-gray-400 text-center py-2">
-            No results found
+          <div v-else-if="searchQuery.trim() && !searching" class="mt-2 text-sm text-muted text-center py-2">
+            No results found. Try a simpler word, like "rice".
           </div>
         </div>
       </div>
+      </div>
 
-      <div class="flex items-center gap-2 mt-5">
+      <div class="flex items-center gap-2 mt-3 md:justify-end">
         <button
-          class="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg text-sm transition-colors disabled:opacity-50"
+          class="btn btn-primary flex-1 md:flex-none md:px-10"
           :disabled="saving || !planName.trim() || items.length === 0"
           @click="savePlan"
-        >{{ saving ? 'Saving...' : 'Save Plan' }}</button>
+        >{{ saving ? 'Saving...' : 'Save plan' }}</button>
         <button
-          class="px-4 py-2.5 text-sm font-medium text-gray-400 hover:text-gray-600 transition-colors"
+          class="btn text-muted hover:text-rubber"
           @click="cancelCreating"
         >Cancel</button>
       </div>
-    </div>
+    </section>
 
     <!-- Plan list -->
-    <div v-if="plans.length === 0 && !creating" class="text-sm text-gray-400 text-center py-10">
-      No meal plans yet — create one to get started
+    <div v-if="plans.length === 0 && !creating" class="panel text-muted text-center py-12">
+      No meal plans yet. Start from a preset above or a blank plan.
     </div>
 
-    <div class="space-y-3">
-      <div v-for="plan in plans" :key="plan.id" class="bg-white rounded-xl border border-gray-100 p-4">
+    <!-- Saved plans: one column on phones, two from tablet up -->
+    <div class="grid gap-4 md:grid-cols-2 md:items-start">
+      <div v-for="plan in plans" :key="plan.id" class="panel p-5">
         <div class="flex items-center justify-between">
-          <div class="min-w-0 flex-1 cursor-pointer" @click="toggleExpand(plan.id)">
-            <p class="text-sm font-semibold text-gray-700">{{ plan.name }}</p>
-            <p class="text-xs text-gray-400">{{ plan.items.length }} items · {{ planCalories(plan) }} kcal</p>
-          </div>
+          <button
+            type="button"
+            class="min-w-0 flex-1 text-left rounded-lg -m-1 p-1 "
+            :aria-expanded="expandedPlanId === plan.id"
+            @click="toggleExpand(plan.id)"
+          >
+            <span class="block text-lg font-extrabold">{{ plan.name }}</span>
+            <span class="block text-sm text-muted">{{ plan.items.length }} items · {{ planCalories(plan) }} kcal</span>
+            <span class="flex flex-wrap gap-x-3 text-sm text-muted mt-1">
+              <span v-for="m in (['protein', 'carbs', 'fat'] as const)" :key="m" class="flex items-center gap-1">
+                <PlateIcon :color="PLATE_COLORS[m]" /><span class="font-semibold text-rubber" aria-hidden="true">{{ m[0]!.toUpperCase() }}</span>{{ planMacro(plan, m) }} g<span class="sr-only"> {{ m }}</span>
+              </span>
+            </span>
+          </button>
           <div class="flex items-center gap-2 shrink-0">
             <button
-              class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 text-xs font-medium rounded-lg transition-colors disabled:opacity-50"
+              class="btn btn-primary py-2! text-sm! pointer-coarse:py-3!"
               :disabled="loggingPlanId === plan.id"
               @click="logToday(plan.id)"
-            >{{ loggingPlanId === plan.id ? 'Logging...' : 'Log to Today' }}</button>
+            >{{ loggingPlanId === plan.id ? 'Logging...' : 'Log to today' }}</button>
             <button
-              class="w-7 h-7 flex items-center justify-center text-gray-300 hover:text-red-400 hover:bg-red-50 rounded-full transition-colors text-lg leading-none"
+              class="w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 flex items-center justify-center text-muted hover:text-danger hover:bg-[#fbe9e7] rounded-full transition-colors"
+              :aria-label="`Delete plan ${plan.name}`"
               @click="deletePlan(plan.id)"
-            >×</button>
+            ><IconX /></button>
           </div>
         </div>
 
-        <div v-if="expandedPlanId === plan.id" class="mt-3 pt-3 border-t border-gray-50">
+        <div v-if="expandedPlanId === plan.id" class="mt-4 pt-3 border-t border-line">
           <div v-for="mt in mealTypes" :key="mt.key">
             <template v-if="plan.items.some((i) => i.meal_type === mt.key)">
-              <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mt-2 mb-1">{{ mt.label }}</p>
+              <p class="section-title mt-3 mb-1">{{ mt.label }}</p>
               <div
                 v-for="item in plan.items.filter((i) => i.meal_type === mt.key)"
                 :key="item.id"
                 class="flex items-center justify-between py-1"
               >
-                <p class="text-sm text-gray-600 truncate">{{ item.food_name }}</p>
-                <p class="text-xs text-gray-400 shrink-0 ml-3">
+                <p class="truncate">{{ item.food_name }}</p>
+                <p class="text-sm text-muted shrink-0 ml-3">
                   {{ item.unit }}
                   <template v-if="item.calories !== null"> · {{ Math.round(item.calories) }} kcal</template>
                 </p>

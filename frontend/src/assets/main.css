@@ -1,1 +1,111 @@
 @import "tailwindcss";
+
+/* MacroMate colours and type. Macros use the weight-plate colours:
+   calories red, protein blue, carbs yellow, fat green. */
+@theme {
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+
+  --color-chalk: #f3f2ef;
+  --color-chalk-deep: #e7e4de;
+  --color-rubber: #1a1a1a;
+  --color-rubber-soft: #2b2a28;
+  --color-steel: #bdb9b1;
+  --color-steel-dark: #8c877f;
+  --color-muted: #5f5b55;
+  --color-line: #e2dfd9;
+
+  --color-plate-red: #d23b2f;
+  --color-plate-blue: #2d5da8;
+  --color-plate-yellow: #e8b90f;
+  --color-plate-green: #24804f;
+
+  --color-danger: #b3261e;
+}
+
+@layer base {
+  html {
+    background: var(--color-chalk);
+    color: var(--color-rubber);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--color-rubber);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-rubber);
+    outline-offset: 2px;
+  }
+  /* white focus ring on the black header and login panel */
+  .bg-rubber :focus-visible {
+    outline-color: #fff;
+  }
+  input {
+    caret-color: var(--color-rubber);
+  }
+  input::placeholder {
+    color: #77726b;
+  }
+  * {
+    scrollbar-color: var(--color-steel) transparent;
+  }
+}
+
+@layer components {
+  /* Page heading: heavy uppercase, like stencilled gym signage */
+  .page-title {
+    font-weight: 900;
+    font-size: 1.75rem;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+  @media (min-width: 768px) {
+    .page-title { font-size: 2.25rem; }
+  }
+  .section-title {
+    font-weight: 800;
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .panel {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(26 26 26 / 0.04), 0 4px 14px rgb(26 26 26 / 0.05);
+  }
+  .field {
+    width: 100%;
+    background: #fff;
+    border: 1.5px solid var(--color-steel-dark); /* 3:1 against white, for AA */
+    border-radius: 10px;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.9375rem;
+    transition: border-color 150ms ease-out;
+  }
+  .field:hover { border-color: var(--color-rubber); }
+  .field:focus { outline: none; border-color: var(--color-rubber); box-shadow: 0 0 0 3px rgb(26 26 26 / 0.08); }
+  .field[aria-invalid='true'] { border-color: var(--color-danger); }
+  .field[aria-invalid='true']:focus { box-shadow: 0 0 0 3px rgb(179 38 30 / 0.12); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 10px;
+    padding: 0.625rem 1.25rem;
+    font-weight: 700;
+    font-size: 0.9375rem;
+    transition: background-color 150ms ease-out, transform 100ms ease-out;
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--color-rubber); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--color-rubber-soft); }
+  .btn-secondary { background: var(--color-chalk-deep); color: var(--color-rubber); }
+  .btn-secondary:hover:not(:disabled) { background: #dcd8d0; }
+}
+

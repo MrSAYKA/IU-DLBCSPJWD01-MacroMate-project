@@ -7,7 +7,7 @@ import { Chart, registerables, type ChartConfiguration } from 'chart.js'
 // Register every chart type and scale once; tree-shaking is not worth the bookkeeping here.
 Chart.register(...registerables)
 
-const props = defineProps<{ config: ChartConfiguration }>()
+const props = defineProps<{ config: ChartConfiguration; label: string }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 let chart: Chart | null = null
@@ -36,6 +36,6 @@ onBeforeUnmount(() => {
 <template>
   <!-- Chart.js sizes itself to this box (responsive + maintainAspectRatio: false). -->
   <div class="relative w-full h-full">
-    <canvas ref="canvas" />
+    <canvas ref="canvas" role="img" :aria-label="label" />
   </div>
 </template>

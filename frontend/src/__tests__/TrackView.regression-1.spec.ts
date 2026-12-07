@@ -20,7 +20,7 @@ async function openAddForm() {
   await wrapper.find('input[type="text"]').setValue('egg')
   await vi.advanceTimersByTimeAsync(400)
   await flushPromises()
-  await wrapper.find('.cursor-pointer').trigger('click')
+  await wrapper.find('button[aria-expanded]').trigger('click')
   return wrapper
 }
 
@@ -49,7 +49,7 @@ describe('TrackView adding food', () => {
     await wrapper.find('input[type="text"]').setValue('egg')
     await vi.advanceTimersByTimeAsync(400)
     await flushPromises()
-    await wrapper.find('.cursor-pointer').trigger('click')
+    await wrapper.find('button[aria-expanded]').trigger('click')
     await addButton(wrapper).trigger('click')
     await flushPromises()
 

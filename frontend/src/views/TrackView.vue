@@ -2,6 +2,10 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { api, type FoodItem, type FoodLog, type MacroSummary, type MacroGoals } from '../services/api'
 import { localDate, localDateTime } from '../utils/localDate'
+import IconX from '../components/IconX.vue'
+import PlateIcon from '../components/PlateIcon.vue'
+import { PLATE_COLORS } from '../utils/plates'
+import { cleanResults } from '../utils/foods'
 
 const today = localDate()
 const date = ref(today)
@@ -47,7 +51,7 @@ watch(searchQuery, (q) => {
     searching.value = true
     try {
       const { foods } = await api.food.search(q)
-      searchResults.value = foods
+      searchResults.value = cleanResults(foods)
     } finally {
       searching.value = false
     }
@@ -89,170 +93,165 @@ async function deleteLog(id: number) {
   await loadData()
 }
 
-type MacroColor = 'orange' | 'blue' | 'yellow' | 'red'
-
 interface MacroRow {
   key: string
   label: string
   unit: string
   value: number
   goal: number | null
-  color: MacroColor
+  color: string
 }
 
 const macros = computed<MacroRow[]>(() => [
-  { key: 'calories', label: 'Calories', unit: 'kcal', value: summary.value.calories, goal: goals.value.calories, color: 'orange' },
-  { key: 'protein',  label: 'Protein',  unit: 'g',    value: summary.value.protein,  goal: goals.value.protein,  color: 'blue'   },
-  { key: 'carbs',    label: 'Carbs',    unit: 'g',    value: summary.value.carbs,    goal: goals.value.carbs,    color: 'yellow' },
-  { key: 'fat',      label: 'Fat',      unit: 'g',    value: summary.value.fat,      goal: goals.value.fat,      color: 'red'    },
+  { key: 'calories', label: 'Calories', unit: 'kcal', value: summary.value.calories, goal: goals.value.calories, color: PLATE_COLORS.calories },
+  { key: 'protein',  label: 'Protein',  unit: 'g',    value: summary.value.protein,  goal: goals.value.protein,  color: PLATE_COLORS.protein },
+  { key: 'carbs',    label: 'Carbs',    unit: 'g',    value: summary.value.carbs,    goal: goals.value.carbs,    color: PLATE_COLORS.carbs },
+  { key: 'fat',      label: 'Fat',      unit: 'g',    value: summary.value.fat,      goal: goals.value.fat,      color: PLATE_COLORS.fat },
 ])
-
-// Tailwind classes per macro (written out in full so Tailwind includes them)
-const colorMap: Record<MacroColor, { text: string; bar: string; border: string }> = {
-  orange: { text: 'text-orange-500', bar: 'bg-orange-400', border: 'border-orange-100' },
-  blue:   { text: 'text-blue-500',   bar: 'bg-blue-400',   border: 'border-blue-100'   },
-  yellow: { text: 'text-yellow-500', bar: 'bg-yellow-400', border: 'border-yellow-100' },
-  red:    { text: 'text-red-500',    bar: 'bg-red-400',    border: 'border-red-100'    },
-}
 
 // Progress bar width in percent, capped at 100
 function progress(value: number, goal: number | null) {
   if (!goal) return 0
   return Math.min((value / goal) * 100, 100)
 }
+
+// Heading for a past day, e.g. "Saturday 5 December"
+const dayLabel = computed(() =>
+  new Date(`${date.value}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
+)
 </script>
 
 <template>
-  <div class="max-w-lg mx-auto p-4 pb-8">
+  <div class="max-w-6xl mx-auto px-4 md:px-8 pt-6 md:pt-10 pb-12">
     <!-- Date bar -->
-    <div class="flex items-center justify-between mb-5 mt-1">
-      <h2 class="text-lg font-semibold text-gray-700">
-        {{ date === today ? 'Today' : date }}
-      </h2>
-      <input
-        v-model="date"
-        type="date"
-        class="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-      />
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+      <div>
+        <h1 class="page-title">{{ date === today ? 'Today' : dayLabel }}</h1>
+        <p class="text-muted font-medium mt-1">{{ date === today ? dayLabel : 'Track your food' }}</p>
+      </div>
+      <input v-model="date" type="date" lang="en-GB" aria-label="Date" class="field w-auto! py-2!" />
     </div>
 
-    <!-- Macro cards -->
-    <div class="grid grid-cols-2 gap-3 mb-5">
-      <div
-        v-for="m in macros"
-        :key="m.key"
-        class="bg-white rounded-xl border p-4"
-        :class="colorMap[m.color].border"
-      >
-        <p class="text-xs text-gray-400 font-medium uppercase tracking-wide mb-1">{{ m.label }}</p>
-        <p class="text-xl font-bold" :class="colorMap[m.color].text">
-          {{ Math.round(m.value) }}<span class="text-sm font-normal text-gray-400 ml-1">{{ m.unit }}</span>
+    <!-- Macro totals: 2x2 on phones, one row from tablet up -->
+    <div class="panel grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 p-5 md:p-6 mb-5">
+      <div v-for="m in macros" :key="m.key">
+        <p class="flex items-center gap-2 text-sm font-semibold text-muted">
+          <PlateIcon :color="m.color" />{{ m.label }}
+          <span v-if="m.goal && m.value > m.goal" class="text-xs font-bold uppercase tracking-wide text-danger">Over</span>
         </p>
-        <p class="text-xs text-gray-400 mb-2">of {{ m.goal ?? '—' }} {{ m.unit }}</p>
-        <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <p class="mt-1 text-[1.75rem] font-black leading-none">
+          {{ Math.round(m.value).toLocaleString() }}<span class="text-sm font-semibold text-muted ml-1">{{ m.unit }}</span>
+        </p>
+        <p class="text-sm text-muted mt-1 mb-2">of {{ m.goal?.toLocaleString() ?? '—' }} {{ m.unit }}</p>
+        <div class="h-2 bg-chalk-deep rounded-full overflow-hidden">
           <div
-            class="h-full rounded-full transition-all duration-300"
-            :class="colorMap[m.color].bar"
-            :style="{ width: progress(m.value, m.goal) + '%' }"
+            class="h-full rounded-full transition-[width] duration-500 ease-out"
+            :style="{ width: progress(m.value, m.goal) + '%', background: m.color }"
           />
         </div>
       </div>
     </div>
 
+    <!-- Search and log side by side from tablet up -->
+    <div class="md:grid md:grid-cols-2 md:gap-5 md:items-start">
     <!-- Food search -->
-    <div class="bg-white rounded-xl border border-gray-100 p-4 mb-4">
-      <h3 class="text-sm font-semibold text-gray-600 mb-3">Add Food</h3>
+    <section class="panel p-5 md:p-6 mb-5 md:mb-0">
+      <h2 class="section-title mb-3">Add food</h2>
       <input
         v-model="searchQuery"
         type="text"
-        placeholder="Search for a food..."
-        class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+        placeholder="Search for a food, e.g. oats"
+        aria-label="Search for a food"
+        class="field"
       />
 
-      <div v-if="searching" class="mt-3 text-xs text-gray-400 text-center py-2">Searching...</div>
+      <p v-if="searching" class="mt-3 text-sm text-muted text-center py-2">Searching...</p>
 
-      <div v-else-if="searchResults.length" class="mt-2 max-h-72 overflow-y-auto divide-y divide-gray-50">
-        <div v-for="food in searchResults" :key="food.name + food.brand" class="py-1">
-          <div
-            class="flex items-start justify-between rounded-lg px-2 py-2 cursor-pointer hover:bg-gray-50 transition-colors"
+      <div v-else-if="searchResults.length" class="mt-3 max-h-80 overflow-y-auto divide-y divide-line pb-8 [mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)]">
+        <div v-for="(food, i) in searchResults" :key="food.name + food.brand" class="py-1">
+          <button
+            type="button"
+            class="w-full text-left flex items-start justify-between rounded-lg px-2 py-2.5 hover:bg-chalk transition-colors"
+            :class="selectedFood === food ? 'bg-chalk' : ''"
+            :aria-expanded="selectedFood === food"
             @click="selectFood(food)"
           >
             <div class="min-w-0 flex-1">
-              <p class="text-sm font-medium text-gray-700 truncate">{{ food.name }}</p>
-              <p class="text-xs text-gray-400">{{ food.brand || 'Generic' }}</p>
+              <p class="font-semibold truncate">{{ food.name }}</p>
+              <p class="text-sm text-muted">{{ food.brand || 'Generic' }}</p>
             </div>
             <div class="text-right shrink-0 ml-3">
-              <span class="text-sm font-medium text-gray-600" v-if="food.calories !== null">
-                {{ Math.round(food.calories) }}
-              </span>
-              <span v-else class="text-sm text-gray-300">—</span>
-              <span class="text-xs text-gray-300 ml-0.5">kcal/100g</span>
+              <span class="font-bold" v-if="food.calories !== null">{{ Math.round(food.calories) }}</span>
+              <span v-else class="text-muted">—</span>
+              <span class="text-xs text-muted ml-1">kcal/100g</span>
             </div>
-          </div>
+          </button>
 
           <!-- Add form (expands on click) -->
           <div
             v-if="selectedFood === food"
-            class="mx-2 mb-2 p-3 bg-emerald-50 rounded-lg flex items-center gap-3"
+            class="mx-2 mb-2 mt-1 p-3 bg-chalk rounded-lg flex items-center gap-3"
             @click.stop
           >
-            <label class="text-xs text-gray-500 shrink-0">Amount</label>
+            <label :for="`grams-${i}`" class="text-sm font-semibold text-muted shrink-0">Amount</label>
             <input
+              :id="`grams-${i}`"
               v-model.number="grams"
               type="number"
               min="1"
-              class="w-20 px-2 py-1.5 border border-gray-200 rounded-lg text-sm text-center bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              class="field w-24! text-center py-2!"
             />
-            <span class="text-xs text-gray-400">g</span>
+            <span class="text-sm text-muted">g</span>
             <button
               :disabled="adding || !validGrams"
-              class="ml-auto px-4 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+              class="btn btn-primary ml-auto py-2!"
               @click="addFood(food)"
-            >
-              {{ adding ? '...' : 'Add' }}
-            </button>
+            >{{ adding ? '...' : 'Add' }}</button>
           </div>
         </div>
       </div>
 
-      <div
-        v-else-if="searchQuery.trim() && !searching"
-        class="mt-3 text-xs text-gray-400 text-center py-2"
-      >No results found</div>
-    </div>
+      <p v-else-if="searchQuery.trim() && !searching" class="mt-3 text-sm text-muted text-center py-2">
+        No results found. Try a simpler word, like "rice".
+      </p>
+    </section>
 
-    <!-- Today's log -->
-    <div class="bg-white rounded-xl border border-gray-100 p-4">
-      <h3 class="text-sm font-semibold text-gray-600 mb-3">
-        {{ date === today ? "Today's Log" : `Log for ${date}` }}
-      </h3>
-      <div v-if="logs.length === 0" class="text-xs text-gray-400 text-center py-4">
-        No entries yet — search for a food above
-      </div>
-      <div v-else class="divide-y divide-gray-50">
-        <div
+    <!-- Log for the chosen day -->
+    <section class="panel p-5 md:p-6">
+      <h2 class="section-title mb-3">
+        {{ date === today ? "Today's log" : `Log for ${date}` }}
+      </h2>
+      <p v-if="logs.length === 0" class="text-muted text-center py-6">
+        No entries yet. Search for a food to add it.
+      </p>
+      <ul v-else class="divide-y divide-line">
+        <li
           v-for="log in logs"
           :key="log.id"
-          class="flex items-center justify-between py-2.5"
+          class="flex items-center justify-between py-3"
         >
           <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-gray-700 truncate">{{ log.food_name }}</p>
-            <p class="text-xs text-gray-400">
+            <p class="font-semibold truncate">{{ log.food_name }}</p>
+            <p class="text-sm text-muted">
               {{ log.unit }}
-              <template v-if="log.calories !== null">
-                · {{ Math.round(log.calories * log.quantity) }} kcal
-              </template>
-              <template v-if="log.protein !== null">
-                · P {{ Math.round(log.protein * log.quantity) }}g
+              <template v-if="log.calories !== null"> · {{ Math.round(log.calories * log.quantity) }} kcal</template>
+            </p>
+            <p class="flex flex-wrap gap-x-3 text-sm text-muted mt-0.5">
+              <template v-for="m in (['protein', 'carbs', 'fat'] as const)" :key="m">
+                <span v-if="log[m] !== null" class="flex items-center gap-1">
+                  <PlateIcon :color="PLATE_COLORS[m]" /><span class="font-semibold text-rubber" aria-hidden="true">{{ m[0]!.toUpperCase() }}</span>{{ Math.round(log[m]! * log.quantity) }} g<span class="sr-only"> {{ m }}</span>
+                </span>
               </template>
             </p>
           </div>
           <button
-            class="ml-3 w-7 h-7 flex items-center justify-center text-gray-300 hover:text-red-400 hover:bg-red-50 rounded-full transition-colors text-lg leading-none"
+            class="ml-3 w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 shrink-0 flex items-center justify-center text-muted hover:text-danger hover:bg-[#fbe9e7] rounded-full transition-colors"
+            :aria-label="`Delete ${log.food_name}`"
             @click="deleteLog(log.id!)"
-          >×</button>
-        </div>
-      </div>
+          ><IconX /></button>
+        </li>
+      </ul>
+    </section>
     </div>
   </div>
 </template>

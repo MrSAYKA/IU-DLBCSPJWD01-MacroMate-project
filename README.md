@@ -8,8 +8,8 @@ Built for the IU International University module *Project: Java and Web Developm
 
 ## Features
 
-- **Accounts with Clerk.** Sign in with the methods you enable in Clerk (username and password,
-  or social providers such as GitHub, GitLab and Google). A **Continue as Guest** button creates
+- **Accounts with Clerk.** The sign-in and sign-up pages are the app's own forms, built on
+  Clerk's API: username and password, or Google, GitHub and GitLab. A **Try as guest** button creates
   a separate throwaway account, so every visitor gets their own private data.
 - **Dashboard.** Today's calories and macros against your goals, a doughnut chart of where
   today's calories come from (protein, carbs, fat) and a bar chart of the last 7 days with your
@@ -186,7 +186,7 @@ cd frontend
 npm run test:unit -- --run
 ```
 
-The unit tests cover the Clerk key validation, the setup screen, the meal plan presets, the
+The unit tests cover the Clerk key validation, the Clerk error messages on the sign-in forms, the setup screen, the meal plan presets, the
 local-date helpers and the dashboard calculations (7-day range, filling empty days, calorie
 split, goal percentages, weekly average).
 
@@ -195,7 +195,7 @@ split, goal percentages, weekly average).
 | # | Steps | Expected result |
 | --- | --- | --- |
 | 1 | Open the app while signed out and go to `/goals` | You are redirected to the sign-in page |
-| 2 | Click **Continue as Guest** | A guest account is created and the dashboard opens with the navigation bar |
+| 2 | Click **Try as guest** | A guest account is created and the dashboard opens with the navigation bar |
 | 3 | Open **Goals**, enter targets and save | The button shows *Saved!* and the targets appear on the Track page |
 | 4 | Open **Track Your Food**, search `eggs`, pick a result, enter an amount, click **Add** | The item appears in the log and the macro cards update |
 | 5 | Delete the log entry with the × button | The entry disappears and the totals update |
@@ -204,7 +204,10 @@ split, goal percentages, weekly average).
 | 8 | Click **Logout** | You return to the sign-in page |
 | 9 | Log foods on several days, then open the **Dashboard** | The progress bars match the Track page, the doughnut shows the calorie split, and the 7-day chart has one bar per day (an empty day shows no bar) and a dashed goal line |
 | 10 | Open the **Dashboard** at phone width (375 px) | Cards and charts stack in one column with no sideways scrolling |
-| 11 | Remove `frontend/.env` and restart the frontend | A setup screen explains how to add the Clerk key instead of a blank page |
+| 11 | On the sign-in page, enter a username that does not exist and any password | A message under the field says the account was not found; nothing else changes |
+| 12 | Open **Create an account**, enter a new username and a password of 8+ characters | The account is created and the dashboard opens |
+| 13 | Click **Google** (or GitHub, GitLab) on the sign-in page | You go to the provider's page, then back through `/sso-callback` to the dashboard |
+| 14 | Remove `frontend/.env` and restart the frontend | A setup screen explains how to add the Clerk key instead of a blank page |
 
 ## Troubleshooting
 
@@ -214,9 +217,15 @@ split, goal percentages, weekly average).
   or `CLERK_SECRET_KEY`. The error message names the missing value.
 - **Requests fail with a proxy error.** The backend is not running on port 3000. If it runs on
   another port, start the frontend with `API_TARGET=http://localhost:<port>`.
-- **Continue as Guest shows an error.** Your Clerk application requires an email address or phone
+- **Try as guest shows an error.** Your Clerk application requires an email address or phone
   number at sign-up. Allow sign-up with a username and password only, or use the normal sign-up
   page.
+- **Social sign-in fails or does not come back to the app.** The provider must be turned on under
+  Configure → SSO connections in Clerk. For a production instance, also add your site's address to
+  the allowed redirect URLs.
+- **Sign-in asks for something the form does not show.** The custom forms handle username and
+  password, social sign-in and a verification code. If you turn on other Clerk options (email
+  links, passkeys, phone-only sign-in), the form shows Clerk's message instead of finishing.
 - **Food search returns few results.** Open Food Facts is a free public service and can be slow
   or unavailable. The search then returns only the matching built-in foods (or an empty list)
   instead of an error.
