@@ -1,6 +1,6 @@
 # MacroMate
 
-![MacroMate dashboard](screenshots/dashboard-desktop.png)
+![MacroMate sign-in page](screenshots/sign-in-desktop.png)
 
 MacroMate is a web app for tracking daily calories and macronutrients. Search for a food, log
 what you ate, see how your day compares with your own targets, and save whole days of eating as
@@ -13,7 +13,6 @@ Built for the IU International University module *Project: Java and Web Developm
 
 ## Contents
 
-- [Demo](#demo)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
@@ -23,9 +22,11 @@ Built for the IU International University module *Project: Java and Web Developm
 - [API](#api)
 - [Troubleshooting](#troubleshooting)
 
+<!-- Demo GIF: add screenshots/demo.gif, then uncomment this section and its Contents entry.
 ## Demo
 
 ![Logging food in MacroMate](screenshots/demo.gif)
+-->
 
 ## Features
 
@@ -56,9 +57,15 @@ Built for the IU International University module *Project: Java and Web Developm
 | --- | --- |
 | ![Track page](screenshots/track-desktop.png) | ![Meal plans page](screenshots/meal-plans-desktop.png) |
 
+| Goals |
+| --- |
+| ![Goals page](screenshots/goals-desktop.png) |
+
+<!-- Phone screenshot: add screenshots/dashboard-phone.png, then replace the Goals table above with:
 | Goals | Phone |
 | --- | --- |
 | ![Goals page](screenshots/goals-desktop.png) | <img src="screenshots/dashboard-phone.png" alt="Dashboard on a phone" width="260"> |
+-->
 
 ## Tech stack
 
