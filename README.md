@@ -13,6 +13,7 @@ Built for the IU International University module *Project: Java and Web Developm
 
 ## Contents
 
+- [Demo](#demo)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
@@ -22,11 +23,9 @@ Built for the IU International University module *Project: Java and Web Developm
 - [API](#api)
 - [Troubleshooting](#troubleshooting)
 
-<!-- Demo GIF: add screenshots/demo.gif, then uncomment this section and its Contents entry.
 ## Demo
 
-![Logging food in MacroMate](screenshots/demo.gif)
--->
+![Logging a meal plan and watching the dashboard fill up](screenshots/demo.gif)
 
 ## Features
 
