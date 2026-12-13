@@ -1,6 +1,7 @@
 import { Router, Response } from 'express'
 import { requireUser, currentUserId } from '../middleware/requireUser'
 import db from '../database'
+import { isValidDate, isOptionalAmount, isOptionalQuantity, isNonEmptyString, MEAL_TYPES } from '../validation'
 
 const router = Router()
 
@@ -34,12 +35,30 @@ router.get('/', (req, res: Response) => {
   res.json({ plans: result })
 })
 
+// Why an item can't be saved, or null if it can
+function itemProblem(item: unknown): string | null {
+  if (typeof item !== 'object' || item === null) return 'each item must be an object'
+  const i = item as Record<string, unknown>
+  if (!MEAL_TYPES.includes(i.meal_type as (typeof MEAL_TYPES)[number])) return `meal_type must be one of ${MEAL_TYPES.join(', ')}`
+  if (!isNonEmptyString(i.food_name)) return 'each item needs a food_name'
+  if (![i.calories, i.protein, i.carbs, i.fat].every(isOptionalAmount)) return 'calories, protein, carbs and fat must be numbers of 0 or more, or null'
+  if (!isOptionalQuantity(i.quantity)) return 'quantity must be a number above 0'
+  return null
+}
+
 // POST /api/meal-plans - { name, items }
 router.post('/', (req, res: Response) => {
   const userId = currentUserId(req)
-  const { name, items } = req.body as { name: string; items: PlanItemInput[] }
-  if (!name || !items?.length) {
+  // Express 5 leaves req.body undefined when the request has no JSON body
+  const { name, items } = (req.body ?? {}) as { name: unknown; items: unknown }
+  if (!isNonEmptyString(name) || !Array.isArray(items) || items.length === 0) {
     res.status(400).json({ error: 'name and at least one item are required' })
+    return
+  }
+  // Checked up front so a bad item answers 400 instead of failing half-way through the insert
+  const problem = items.map(itemProblem).find((p) => p !== null)
+  if (problem) {
+    res.status(400).json({ error: problem })
     return
   }
 
@@ -53,7 +72,7 @@ router.post('/', (req, res: Response) => {
   const planId = db.transaction(() => {
     const result = insertPlan.run(userId, name)
     const id = result.lastInsertRowid
-    for (const item of items) {
+    for (const item of items as PlanItemInput[]) {
       insertItem.run(
         id,
         item.meal_type,
@@ -90,11 +109,12 @@ router.delete('/:id', (req, res: Response) => {
 })
 
 // POST /api/meal-plans/:id/log - copies all items into the food log for { date }
+// The date is required: the server can't know the user's local day.
 router.post('/:id/log', (req, res: Response) => {
   const userId = currentUserId(req)
-  const date = (req.body?.date as string) ?? new Date().toISOString().slice(0, 10)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    res.status(400).json({ error: 'date must look like YYYY-MM-DD' })
+  const date = req.body?.date
+  if (!isValidDate(date)) {
+    res.status(400).json({ error: 'date is required and must be a real day written as YYYY-MM-DD' })
     return
   }
 

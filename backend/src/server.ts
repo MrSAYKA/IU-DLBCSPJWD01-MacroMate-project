@@ -1,5 +1,3 @@
-import express from 'express'
-import cors from 'cors'
 import dotenv from 'dotenv'
 dotenv.config()
 
@@ -14,26 +12,11 @@ if (missingKeys.length > 0) {
   process.exit(1)
 }
 
-import { clerkMiddleware } from '@clerk/express'
-import './databaseinit'
+// Loaded with require() after the key check, so Clerk and the database are only set up once
+// the keys are known to be there (an import at the top would run before the check)
+const app = require('./app').default as import('express').Express
 
-import foodRoutes from './routes/food'
-import goalsRoutes from './routes/goals'
-import logsRoutes from './routes/logs'
-import mealPlansRoutes from './routes/mealPlans'
-
-const app = express()
 const port = process.env.PORT || 3000
-
-app.use(cors())
-app.use(express.json())
-app.use(clerkMiddleware()) // reads the session token so routes can get the user id
-
-// /api/food is public, the other routes need a signed-in user
-app.use('/api/food', foodRoutes)
-app.use('/api/goals', goalsRoutes)
-app.use('/api/logs', logsRoutes)
-app.use('/api/meal-plans', mealPlansRoutes)
 
 app.listen(port, () => {
   console.log(`Running on Port ${port}`)

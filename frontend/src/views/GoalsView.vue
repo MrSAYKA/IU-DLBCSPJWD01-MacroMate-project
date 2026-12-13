@@ -11,6 +11,8 @@ const fat = ref<number | null>(null)
 
 const saving = ref(false)
 const saved = ref(false)
+// Shown under the fields when the goals can't be saved
+const error = ref('')
 
 // Fill the form with the saved goals
 onMounted(async () => {
@@ -22,6 +24,12 @@ onMounted(async () => {
 })
 
 async function save() {
+  error.value = ''
+  // min="0" only stops the arrows; a negative number can still be typed in
+  if (fields.some((f) => typeof f.model.value === 'number' && f.model.value < 0)) {
+    error.value = "Goals can't be negative. Leave a field blank for no goal."
+    return
+  }
   saving.value = true
   try {
     // empty fields are saved as null (no goal)
@@ -34,6 +42,9 @@ async function save() {
     saved.value = true
     // show "Saved!" for 2 seconds
     setTimeout(() => { saved.value = false }, 2000)
+  } catch (e) {
+    // api.ts throws with the server's error message
+    error.value = `Your goals were not saved. ${e instanceof Error ? e.message : 'Please try again.'}`
   } finally {
     saving.value = false
   }
@@ -72,6 +83,8 @@ const fields = [
           />
         </div>
       </div>
+
+      <p v-if="error" role="alert" class="mt-6 p-3 rounded-lg bg-[#fbe9e7] text-danger text-sm">{{ error }}</p>
 
       <div class="mt-8 flex md:justify-end">
         <button

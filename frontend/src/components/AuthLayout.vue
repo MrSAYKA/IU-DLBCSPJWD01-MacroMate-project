@@ -2,6 +2,7 @@
 // Shared layout for the sign-in and sign-up pages: a black panel with the name and a loaded
 // barbell, and the form on the light side. On phones the brand panel shrinks to a short header.
 import BarbellLoad from './BarbellLoad.vue'
+import SiteCredit from './SiteCredit.vue'
 import { PLATE_COLORS } from '../utils/plates'
 
 // Fixed example loads for the picture only; they are not user data.
@@ -43,6 +44,7 @@ const features = ['Log any food by the gram', 'Set daily calorie and macro goals
     <!-- Form side -->
     <main class="px-4 py-6 sm:py-10 lg:py-14 flex flex-col items-center justify-center">
       <slot />
+      <SiteCredit class="mt-8 text-center" />
     </main>
   </div>
 </template>

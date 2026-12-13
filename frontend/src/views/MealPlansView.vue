@@ -6,6 +6,7 @@ import { localDate } from '../utils/localDate'
 import PlateIcon from '../components/PlateIcon.vue'
 import { PLATE_COLORS } from '../utils/plates'
 import { cleanResults } from '../utils/foods'
+import { scaleToGrams, planTotal } from '../utils/portions'
 import IconX from '../components/IconX.vue'
 
 // Saved plans
@@ -111,10 +112,7 @@ function addItem(food: FoodItem) {
   items.value.push({
     meal_type: activeMealType.value,
     food_name: food.name,
-    calories: food.calories !== null ? +((food.calories / 100) * g).toFixed(1) : null,
-    protein: food.protein !== null ? +((food.protein / 100) * g).toFixed(1) : null,
-    carbs: food.carbs !== null ? +((food.carbs / 100) * g).toFixed(1) : null,
-    fat: food.fat !== null ? +((food.fat / 100) * g).toFixed(1) : null,
+    ...scaleToGrams(food, g),
     quantity: 1,
     unit: `${g}g`,
   })
@@ -157,11 +155,11 @@ async function logToday(id: number) {
 
 // Grams of one macro across a plan
 function planMacro(plan: MealPlan, key: 'protein' | 'carbs' | 'fat') {
-  return Math.round(plan.items.reduce((sum, i) => sum + (i[key] ?? 0), 0))
+  return planTotal(plan.items, key)
 }
 
 function planCalories(plan: MealPlan) {
-  return Math.round(plan.items.reduce((sum, i) => sum + (i.calories ?? 0), 0))
+  return planTotal(plan.items, 'calories')
 }
 
 function toggleExpand(id: number) {

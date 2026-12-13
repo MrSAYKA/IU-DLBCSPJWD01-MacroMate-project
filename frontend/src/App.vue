@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useClerk } from '@clerk/vue'
+import SiteCredit from './components/SiteCredit.vue'
 
 const route = useRoute()
 const clerk = useClerk()
@@ -25,7 +26,7 @@ function logout() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-chalk">
+  <div class="min-h-screen bg-chalk flex flex-col">
     <header v-if="showNav" class="bg-rubber text-white sticky top-0 z-10">
       <div class="max-w-6xl mx-auto px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-6">
         <RouterLink to="/" class="flex items-center gap-2 font-black uppercase tracking-wide text-lg -ml-1">
@@ -69,6 +70,12 @@ function logout() {
       </nav>
     </header>
 
-    <RouterView />
+    <div class="flex-1">
+      <RouterView />
+    </div>
+
+    <footer v-if="showNav" class="border-t border-line">
+      <SiteCredit class="max-w-6xl mx-auto px-4 md:px-8 py-5" />
+    </footer>
   </div>
 </template>

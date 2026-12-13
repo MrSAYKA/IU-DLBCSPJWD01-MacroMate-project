@@ -6,6 +6,8 @@ import IconX from '../components/IconX.vue'
 import PlateIcon from '../components/PlateIcon.vue'
 import { PLATE_COLORS } from '../utils/plates'
 import { cleanResults } from '../utils/foods'
+import { scaleToGrams } from '../utils/portions'
+import { goalPercent } from '../utils/dashboard'
 
 const today = localDate()
 const date = ref(today)
@@ -71,10 +73,7 @@ async function addFood(food: FoodItem) {
     const g = grams.value
     await api.logs.add({
       food_name: food.name,
-      calories: food.calories !== null ? +(food.calories / 100 * g).toFixed(1) : null,
-      protein: food.protein !== null ? +(food.protein / 100 * g).toFixed(1) : null,
-      carbs: food.carbs !== null ? +(food.carbs / 100 * g).toFixed(1) : null,
-      fat: food.fat !== null ? +(food.fat / 100 * g).toFixed(1) : null,
+      ...scaleToGrams(food, g),
       quantity: 1,
       unit: `${g}g`,
       logged_at: localDateTime(date.value),
@@ -109,10 +108,9 @@ const macros = computed<MacroRow[]>(() => [
   { key: 'fat',      label: 'Fat',      unit: 'g',    value: summary.value.fat,      goal: goals.value.fat,      color: PLATE_COLORS.fat },
 ])
 
-// Progress bar width in percent, capped at 100
+// Progress bar width in percent, capped at 100; empty when no goal is set
 function progress(value: number, goal: number | null) {
-  if (!goal) return 0
-  return Math.min((value / goal) * 100, 100)
+  return goalPercent(value, goal) ?? 0
 }
 
 // Heading for a past day, e.g. "Saturday 5 December"

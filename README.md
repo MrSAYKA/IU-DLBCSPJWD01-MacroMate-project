@@ -16,6 +16,7 @@ Built for the IU International University module *Project: Java and Web Developm
 - [Demo](#demo)
 - [Features](#features)
 - [Screenshots](#screenshots)
+- [Design](#design)
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
 - [Testing](#testing)
@@ -66,6 +67,28 @@ Built for the IU International University module *Project: Java and Web Developm
 | ![Goals page](screenshots/goals-desktop.png) | <img src="screenshots/dashboard-phone.png" alt="Dashboard on a phone" width="260"> |
 -->
 
+## Design
+
+The app's design is documented in a Figma file. It holds:
+
+- **Design tokens:** colours, spacing, corner radii and text styles. They match the CSS variables in
+  `frontend/src/assets/main.css`.
+- **Components:** buttons, text fields, the sign-in card, the app header, the barbell and the macro
+  stats.
+- **Screens:** sign in and sign up on desktop, and sign in on a phone.
+
+**Figma file:** <https://www.figma.com/design/7N8YNPiMVf2Q04LoeYgyg8>
+
+<!-- Figma exports: add the PNGs to design/, then remove this comment wrapper.
+| Sign in (desktop) | Sign up (desktop) |
+| --- | --- |
+| ![Sign-in screen design](design/sign-in-desktop.png) | ![Sign-up screen design](design/sign-up-desktop.png) |
+
+| Sign in (phone) | Components |
+| --- | --- |
+| <img src="design/sign-in-phone.png" alt="Sign-in screen design on a phone" width="260"> | ![Component library](design/components.png) |
+-->
+
 ## Tech stack
 
 | Layer | Technology |
@@ -75,7 +98,7 @@ Built for the IU International University module *Project: Java and Web Developm
 | Backend | Node.js, Express 5, TypeScript |
 | Database | SQLite through `better-sqlite3` |
 | Food data | Open Food Facts API and a built-in list of common foods |
-| Tests | Vitest, Vue Test Utils |
+| Tests | Vitest, Vue Test Utils, supertest |
 
 ### How it fits together
 
@@ -170,7 +193,9 @@ In the project folder:
 | --- | --- |
 | `npm run setup` | Install the dependencies of the backend and the frontend |
 | `npm run dev` (or `npm start`) | Start the API and the website together |
-| `npm test` | Run the unit tests once |
+| `npm test` | Run the backend and frontend tests once |
+| `npm run test:backend` | Run only the backend tests |
+| `npm run test:frontend` | Run only the frontend tests |
 
 Inside `frontend/`:
 
@@ -189,6 +214,8 @@ Inside `backend/`:
 | `npm run start:dev` | Start the API and restart it when files change |
 | `npm run build` | Compile TypeScript into `dist/` |
 | `npm start` | Run the compiled server (run `npm run build` first) |
+| `npm test` | Run the API tests once |
+| `npm run test:watch` | Run the API tests and rerun them when files change |
 
 ## Testing
 
@@ -198,13 +225,32 @@ Inside `backend/`:
 npm test
 ```
 
-33 unit tests cover:
+141 tests run with Vitest, without Clerk keys or a network connection.
+
+**Backend (92 tests, `backend/tests/`).** The tests send real HTTP requests to the Express app
+with supertest. Each test file gets its own in-memory SQLite database (`DB_PATH=:memory:`), so
+`app.db` is never touched. Clerk is replaced by a stand-in that signs a request in as the user
+named in a test header, and Open Food Facts is replaced by a fake `fetch`. They cover:
+- signed-out requests getting `401`, and users only seeing and changing their own data
+- logs: adding entries, the entries and totals for one day, the 7-day history and its date
+  range limits, and deleting
+- meal plans: creating, listing, deleting, and logging a plan to a day
+- goals: saving and updating
+- food search: common foods first, merging Open Food Facts results, and still answering when
+  Open Food Facts is down, fails or takes more than 5 seconds
+- input checks: missing request bodies, negative or non-number values, unknown meal types,
+  and dates that don't exist such as `2026-02-30`
+
+**Frontend (49 tests, `frontend/src/__tests__/`):**
 - the Clerk key check and the setup screen
 - the error messages on the sign-in forms
 - the food search helpers and meal plan presets
 - the local-date helpers
 - the dashboard calculations: the 7-day range, filling in empty days, the calorie split, goal
   percentages and the weekly average
+- portion maths: scaling per-100 g values to the chosen amount and adding up plan totals
+- adding food on the Track page logs it on the day being viewed
+- the Goals page: saving, refusing negative goals, and showing the server's error when saving fails
 
 ### Manual test cases
 
@@ -247,11 +293,14 @@ npm test
 ```
 backend/
   src/
-    server.ts            Express app, Clerk middleware, routes
-    database.ts          SQLite connection
+    server.ts            Checks the Clerk keys and starts the server
+    app.ts               Express app, Clerk middleware, routes
+    database.ts          SQLite connection (DB_PATH can point it elsewhere)
     databaseinit.ts      Creates the tables on startup
     data/commonFoods.ts  Built-in common foods
     routes/              food, goals, logs and meal plan endpoints
+    validation.ts        Input checks shared by the routes
+  tests/                 API tests (Vitest and supertest)
 frontend/
   src/
     main.ts              App start-up (shows a setup screen if the Clerk key is missing)
@@ -260,11 +309,12 @@ frontend/
     views/               Sign in, sign up, dashboard, track, goals and meal plans pages
     components/          Sign-in card and forms, barbell, charts, icons
     services/api.ts      Typed client for the backend API
-    utils/               Dates, dashboard maths, food helpers, Clerk error messages
+    utils/               Dates, dashboard and portion maths, food helpers, Clerk error messages
     data/                Meal plan presets
     __tests__/           Unit tests
 scripts/dev.mjs          Starts the API and the website together (npm run dev)
-screenshots/             Images used in this README
+screenshots/             Screenshots and the demo GIF used in this README
+design/                  Screens exported from the Figma file
 ```
 
 ## API
@@ -283,7 +333,7 @@ returns that user's own data.
 | DELETE | `/api/logs/:id` | Delete a log entry |
 | GET, POST | `/api/meal-plans` | List or create meal plans |
 | DELETE | `/api/meal-plans/:id` | Delete a meal plan |
-| POST | `/api/meal-plans/:id/log` | Log every item of a plan to a date (default today) |
+| POST | `/api/meal-plans/:id/log` | Log every item of a plan to `{ date: "YYYY-MM-DD" }` |
 
 ## Troubleshooting
 
