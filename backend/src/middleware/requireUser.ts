@@ -1,5 +1,7 @@
 import { Request, RequestHandler } from 'express'
 import { getAuth } from '@clerk/express'
+import { hasSecretKey } from '../clerkConfig'
+import { verifiedUserId } from './publicKeyAuth'
 
 // The signed-in Clerk user id for this request, or null.
 //
@@ -9,7 +11,9 @@ import { getAuth } from '@clerk/express'
 // so such a task can never be completed in the app and every API call would fail with 401.
 // The token is still valid and identifies the user, so pending sessions are accepted here.
 // This keeps the app working whatever the Clerk instance's organization settings are.
+// Without a secret key the user id comes from publicKeyAuth instead (see app.ts).
 export function currentUserId(req: Request): string | null {
+  if (!hasSecretKey()) return verifiedUserId(req)
   return getAuth(req, { treatPendingAsSignedOut: false }).userId ?? null
 }
 

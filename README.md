@@ -19,6 +19,7 @@ Built for the IU International University module *Project: Java and Web Developm
 - [Design](#design)
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
+- [Deploying to Vercel](#deploying-to-vercel)
 - [Testing](#testing)
 - [Project structure](#project-structure)
 - [API](#api)
@@ -119,7 +120,8 @@ server uses the Clerk user id to keep each person's data separate.
 
 - [Node.js](https://nodejs.org/) 20.19 or newer (or 22.12 or newer), which includes npm
 - [Git](https://git-scm.com/)
-- A free [Clerk](https://clerk.com/) account
+
+No Clerk account, keys or `.env` files are needed: see [Running without keys](#running-without-keys).
 
 ### 1. Clone the repository
 
@@ -128,16 +130,7 @@ git clone https://github.com/MrSAYKA/IU-DLBCSPJWD01-MacroMate-project.git
 cd IU-DLBCSPJWD01-MacroMate-project
 ```
 
-### 2. Create a Clerk application
-
-1. In the [Clerk dashboard](https://dashboard.clerk.com/), create a new application.
-2. Under **User & authentication**, turn on **Username** and **Password**. For the guest button
-   to work, don't require an email address or phone number at sign-up. Google, GitHub and
-   GitLab are optional.
-3. Open **API keys** and copy the **publishable key** (`pk_test_...`) and the **secret key**
-   (`sk_test_...`).
-
-### 3. Install the dependencies
+### 2. Install the dependencies
 
 From the project folder:
 
@@ -147,17 +140,7 @@ npm run setup
 
 This runs `npm install` in both `backend/` and `frontend/`.
 
-### 4. Add your Clerk keys
-
-```bash
-cp backend/.env.example backend/.env       # Windows: copy backend\.env.example backend\.env
-cp frontend/.env.example frontend/.env     # Windows: copy frontend\.env.example frontend\.env
-```
-
-- In `backend/.env`, fill in `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`.
-- In `frontend/.env`, set `VITE_CLERK_PUBLISHABLE_KEY` to the same publishable key.
-
-### 5. Start the app
+### 3. Start the app
 
 From the project folder:
 
@@ -174,16 +157,39 @@ Open <http://localhost:5173> and click **Try as guest** to look around straight 
 To run them separately instead, use `npm run start:dev` inside `backend/` and `npm run dev`
 inside `frontend/`, each in its own terminal.
 
+### Running without keys
+
+The repository contains the **publishable key** of the project's Clerk development instance
+(`frontend/src/utils/clerkKey.ts` and `backend/src/clerkConfig.ts`). Publishable keys are public
+by design: every browser that opens the site receives one. So a fresh clone signs in through the
+real Clerk forms with no setup.
+
+The **secret key** is never committed. Without it the API checks each session token itself: it
+downloads the Clerk instance's public signing keys (from `/.well-known/jwks.json` on the Clerk
+Frontend API) and verifies the token's signature, issuer and expiry
+(`backend/src/middleware/publicKeyAuth.ts`). The backend prints a line saying so when it starts.
+
+### Using your own Clerk application (optional)
+
+1. In the [Clerk dashboard](https://dashboard.clerk.com/), create a new application.
+2. Under **User & authentication**, turn on **Username** and **Password**. For the guest button
+   to work, don't require an email address or phone number at sign-up. Google, GitHub and
+   GitLab are optional.
+3. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`.
+4. Put the **publishable key** (`pk_test_...`) in `CLERK_PUBLISHABLE_KEY` and
+   `VITE_CLERK_PUBLISHABLE_KEY`. Adding the **secret key** (`sk_test_...`) as `CLERK_SECRET_KEY`
+   is optional; with it the API uses Clerk's own middleware.
+
 ### Configuration
 
 | File | Variable | Purpose |
 | --- | --- | --- |
 | `backend/.env` | `PORT` | Port for the API (default `3000`; must match the proxy in `frontend/vite.config.ts`) |
-| `backend/.env` | `CLERK_PUBLISHABLE_KEY` | Clerk publishable key |
-| `backend/.env` | `CLERK_SECRET_KEY` | Clerk secret key. Never commit or share it |
-| `frontend/.env` | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk publishable key for the browser |
+| `backend/.env` | `CLERK_PUBLISHABLE_KEY` | Optional. Clerk publishable key (default: the built-in demo key) |
+| `backend/.env` | `CLERK_SECRET_KEY` | Optional. Clerk secret key. Never commit or share it |
+| `frontend/.env` | `VITE_CLERK_PUBLISHABLE_KEY` | Optional. Clerk publishable key for the browser (default: the built-in demo key) |
 
-`.env` files are ignored by git. Copy the `.env.example` next to each one to get started.
+`.env` files are ignored by git. All of them are optional.
 
 ### Scripts
 
@@ -217,6 +223,23 @@ Inside `backend/`:
 | `npm test` | Run the API tests once |
 | `npm run test:watch` | Run the API tests and rerun them when files change |
 
+## Deploying to Vercel
+
+`vercel.json` and `api/index.ts` let Vercel host the whole app from the repository root: the
+Vue site as static files and the Express API as one serverless function.
+
+1. On [vercel.com](https://vercel.com/new), import the GitHub repository into your account.
+2. Leave **Root Directory** as the repository root (not `frontend/`). The build, install and
+   output settings come from `vercel.json`, so leave them on their defaults.
+3. Environment variables are optional, as above. If you set your own Clerk keys, set
+   `VITE_CLERK_PUBLISHABLE_KEY` and `CLERK_PUBLISHABLE_KEY` to the same key.
+4. Deploy.
+
+**Data on Vercel is temporary.** Serverless functions can only write to `/tmp`, so the SQLite
+database lives there. It is emptied whenever Vercel starts a fresh copy of the function (after
+some idle time or a new deploy), and two copies running at once don't share data. That is fine
+for a demo; keeping data for good needs a hosted database.
+
 ## Testing
 
 ### Automated tests
@@ -225,12 +248,14 @@ Inside `backend/`:
 npm test
 ```
 
-141 tests run with Vitest, without Clerk keys or a network connection.
+151 tests run with Vitest, without Clerk keys or a network connection.
 
-**Backend (92 tests, `backend/tests/`).** The tests send real HTTP requests to the Express app
+**Backend (100 tests, `backend/tests/`).** The tests send real HTTP requests to the Express app
 with supertest. Each test file gets its own in-memory SQLite database (`DB_PATH=:memory:`), so
 `app.db` is never touched. Clerk is replaced by a stand-in that signs a request in as the user
 named in a test header, and Open Food Facts is replaced by a fake `fetch`. They cover:
+- the sign-in check used without a secret key: valid tokens are accepted, and tokens that are
+  expired, from another Clerk instance or signed with another key are refused
 - signed-out requests getting `401`, and users only seeing and changing their own data
 - logs: adding entries, the entries and totals for one day, the 7-day history and its date
   range limits, and deleting
@@ -241,8 +266,8 @@ named in a test header, and Open Food Facts is replaced by a fake `fetch`. They 
 - input checks: missing request bodies, negative or non-number values, unknown meal types,
   and dates that don't exist such as `2026-02-30`
 
-**Frontend (49 tests, `frontend/src/__tests__/`):**
-- the Clerk key check and the setup screen
+**Frontend (51 tests, `frontend/src/__tests__/`):**
+- the Clerk key check, the demo key fallback and the setup screen
 - the error messages on the sign-in forms
 - the food search helpers and meal plan presets
 - the local-date helpers
@@ -286,15 +311,18 @@ named in a test header, and Open Food Facts is replaced by a fake `fetch`. They 
 | # | Steps | Expected result |
 | --- | --- | --- |
 | 13 | Open the **Dashboard** at phone width (375 px) | Cards and charts stack in one column with no sideways scrolling |
-| 14 | Remove `frontend/.env` and restart the frontend | A setup screen explains how to add the Clerk key, instead of a blank page |
+| 14 | Delete both `.env` files and restart with `npm run dev` | The app starts with the built-in demo key and **Try as guest** works |
+| 15 | Set `VITE_CLERK_PUBLISHABLE_KEY=nonsense` in `frontend/.env` and restart the frontend | A setup screen explains how to fix the key, instead of a blank page |
 
 ## Project structure
 
 ```
 backend/
   src/
-    server.ts            Checks the Clerk keys and starts the server
-    app.ts               Express app, Clerk middleware, routes
+    server.ts            Starts the server locally
+    app.ts               Express app, sign-in middleware, routes
+    clerkConfig.ts       Built-in demo Clerk key and key helpers
+    middleware/          Sign-in checks (Clerk middleware, or public-key check without a secret)
     database.ts          SQLite connection (DB_PATH can point it elsewhere)
     databaseinit.ts      Creates the tables on startup
     data/commonFoods.ts  Built-in common foods
@@ -303,7 +331,7 @@ backend/
   tests/                 API tests (Vitest and supertest)
 frontend/
   src/
-    main.ts              App start-up (shows a setup screen if the Clerk key is missing)
+    main.ts              App start-up (demo Clerk key by default; setup screen if a key is invalid)
     App.vue              Layout and navigation bar
     router/              Routes and the sign-in guard
     views/               Sign in, sign up, dashboard, track, goals and meal plans pages
@@ -312,6 +340,8 @@ frontend/
     utils/               Dates, dashboard and portion maths, food helpers, Clerk error messages
     data/                Meal plan presets
     __tests__/           Unit tests
+api/index.ts             Runs the Express API as a Vercel serverless function
+vercel.json              Vercel build settings and routes
 scripts/dev.mjs          Starts the API and the website together (npm run dev)
 screenshots/             Screenshots and the demo GIF used in this README
 design/                  Screens exported from the Figma file
@@ -340,10 +370,13 @@ returns that user's own data.
 - **`npm run dev` says `node_modules is missing`.** Run `npm run setup` first.
 - **The API stops right away with "address already in use".** Another copy of the backend is
   already running on port 3000. Close it, or close the other terminal, and start again.
-- **Blank page or a setup screen.** `frontend/.env` is missing or doesn't hold a valid
-  `VITE_CLERK_PUBLISHABLE_KEY`. Restart `npm run dev` after editing it.
-- **The backend stops right after starting.** `backend/.env` is missing `CLERK_PUBLISHABLE_KEY`
-  or `CLERK_SECRET_KEY`. The error message names the missing value.
+- **A setup screen instead of the app.** `VITE_CLERK_PUBLISHABLE_KEY` is set but isn't a valid
+  publishable key. Fix it or delete the line to use the demo key, then restart `npm run dev`.
+- **Every request fails with *Not signed in* while using your own keys.** The frontend and
+  backend use keys from different Clerk applications. Put the same publishable key in both
+  `.env` files.
+- **The Vercel site shows a 404 or the API returns 404.** Vercel's Root Directory is set to
+  `frontend/`. Change it to the repository root so `vercel.json` and `api/` are used.
 - **Requests fail with a proxy error.** The backend isn't running on port 3000. If it runs on
   another port, start the frontend with `API_TARGET=http://localhost:<port>`.
 - **Try as guest shows an error.** Your Clerk application requires an email address or phone
