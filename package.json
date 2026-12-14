@@ -9,5 +9,8 @@
     "test": "npm run test:backend && npm run test:frontend",
     "test:backend": "npm --prefix backend test",
     "test:frontend": "npm --prefix frontend run test:unit -- --run"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

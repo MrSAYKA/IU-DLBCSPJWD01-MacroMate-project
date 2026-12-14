@@ -54,3 +54,6 @@ __screenshots__/
 *.timestamp-*-*.mjs
 #dist
 dist/
+
+# Vercel CLI (local builds and project link)
+.vercel

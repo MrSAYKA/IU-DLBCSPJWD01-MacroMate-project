@@ -5,17 +5,18 @@
       <p class="text-muted text-center text-sm mb-6">Setup required</p>
 
       <p class="text-sm text-muted mb-4">
-        The app can't start because no valid Clerk publishable key was found. Sign-in is handled
-        by Clerk, so the key is required.
+        The app can't start because the Clerk publishable key it was given isn't valid. Sign-in
+        is handled by Clerk, so the key has to be right.
       </p>
 
       <ol class="text-sm text-muted space-y-2 list-decimal list-inside">
         <li>
-          Copy <code class="bg-chalk-deep rounded px-1">frontend/.env.example</code> to
-          <code class="bg-chalk-deep rounded px-1">frontend/.env</code>.
+          Open <code class="bg-chalk-deep rounded px-1">frontend/.env</code> (or your host's
+          environment variables).
         </li>
         <li>
-          Set <code class="bg-chalk-deep rounded px-1">VITE_CLERK_PUBLISHABLE_KEY</code> to the
+          Remove <code class="bg-chalk-deep rounded px-1">VITE_CLERK_PUBLISHABLE_KEY</code> to use
+          the project's built-in demo key, or set <code class="bg-chalk-deep rounded px-1">VITE_CLERK_PUBLISHABLE_KEY</code> to the
           publishable key from your Clerk dashboard (API keys). It starts with
           <code class="bg-chalk-deep rounded px-1">pk_test_</code> or
           <code class="bg-chalk-deep rounded px-1">pk_live_</code>.
